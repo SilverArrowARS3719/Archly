@@ -1,0 +1,224 @@
+/* Logging in: a card on a sky. Corners are concentric: anything inset by the card's padding takes the
+   card's radius minus that padding, so the curves run parallel. */
+:root {
+  --ink: #13233a; --muted: #5a6b80; --line: #d6e0ea; --field: #ffffff;
+  --accent: #3f6fd8; --bad: #cf3f3f; --warn: #c98516; --ok: #2c9466; --great: #16805a;
+  --sky-shade: 74 98 130; /* the backdrop's own blue-grey, for every shadow cast on it */
+  --R: 30px; --pad: 12px; --r: calc(var(--R) - var(--pad)); /* card radius, its padding, the inner radius */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --track-title: -0.022em; --track-body: -0.004em; --track-label: 0.01em;
+  font: 450 15px/1.45 'Urbanist', system-ui, sans-serif; letter-spacing: var(--track-body);
+  color: var(--ink); -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: #e8edf3; overflow-x: hidden; }
+button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible, .wheel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- the backdrop: the planner's grid, a tape measure, floor plans floating on paper ---------- */
+.backdrop { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #f4f6f9 0%, #e8edf3 60%, #dfe6ee 100%); perspective: 1200px; }
+.backdrop__grid { position: absolute; inset: -40px;
+  background-image: linear-gradient(rgb(var(--sky-shade) / 0.13) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--sky-shade) / 0.13) 1px, transparent 1px),
+    linear-gradient(rgb(var(--sky-shade) / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--sky-shade) / 0.06) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent); mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  animation: grid-pan 40s linear infinite; transition: transform 1.4s var(--ease), opacity 1s; }
+@keyframes grid-pan { to { transform: translate(120px, 120px); } }
+.tape { position: absolute; left: -5vw; width: 110vw; height: 40px; top: 74vh; rotate: -7deg; filter: drop-shadow(0 8px 10px rgb(var(--sky-shade) / 0.22)); transition: transform 1.2s cubic-bezier(0.6, 0, 0.8, 0.4); }
+.tape__band { fill: #ffd24d; }
+.tape__tick { stroke: #13233a; stroke-width: 1; opacity: 0.55; }
+.tape__num { font: 500 9px 'DM Mono', monospace; fill: #13233a; opacity: 0.6; }
+.tile { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 5 / 4; padding: 10px; border-radius: 16px; background: #fff;
+  box-shadow: 0 1px 2px rgb(var(--sky-shade) / 0.2), 0 14px 30px -14px rgb(var(--sky-shade) / 0.5), 0 40px 70px -40px rgb(var(--sky-shade) / 0.55);
+  transform: rotate(var(--turn)) scale(var(--depth)); opacity: calc(0.35 + var(--depth) * 0.55); filter: blur(calc((1 - var(--depth)) * 2.5px));
+  animation: tile-float var(--d) ease-in-out infinite alternate; animation-delay: var(--o); transition: translate 1.4s cubic-bezier(0.6, 0, 0.8, 0.4), opacity 1s; }
+.tile svg { display: block; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tile__walls { stroke: #13233a; stroke-width: 3.2; }
+.tile__thin { stroke: #6b7d93; stroke-width: 1.2; }
+.tile__arc { stroke: #3f6fd8; stroke-width: 1.1; stroke-dasharray: 2.5 2; }
+@keyframes tile-float { from { translate: 0 -10px; } to { translate: 0 12px; } }
+/* signed in: the plans fall away below the plane, the grid rushes on */
+/* (a running animation would win over these, so the float and the pan stop first) */
+.backdrop.is-leaving .tile { animation: none; translate: 0 110vh; opacity: 0; }
+.backdrop.is-leaving .tape { transform: translateY(40vh); }
+.backdrop.is-leaving .backdrop__grid { animation: none; transform: scale(1.3); opacity: 0.4; }
+
+/* ---------- the card ---------- */
+.auth { position: relative; min-height: 100%; }
+.auth__stage { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 96px 16px 48px; }
+.card { position: relative; width: min(420px, 100%); padding: var(--pad); border-radius: var(--R); isolation: isolate;
+  animation: card-in 640ms var(--ease) backwards; }
+/* the surface is its own layer so the mascot can stand behind it and peek over the top edge */
+.card::before { content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: rgb(255 255 255 / 0.95); backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7) inset, 0 1px 2px rgb(var(--sky-shade) / 0.18), 0 8px 24px -10px rgb(var(--sky-shade) / 0.42), 0 36px 72px -28px rgb(var(--sky-shade) / 0.55); }
+@keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(0.98); filter: blur(6px); } }
+.auth.is-flying .card { animation: card-fold 420ms cubic-bezier(0.6, 0, 0.8, 0.4) forwards; }
+@keyframes card-fold { to { opacity: 0; transform: translateY(-10px) scale(0.55) rotateX(40deg); filter: blur(8px); } }
+
+.badge { position: absolute; z-index: 4; left: 50%; top: -30px; translate: -50% 0; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 0.55), 0 10px 22px -8px rgb(var(--sky-shade) / 0.6); text-decoration: none; transition: transform 200ms var(--ease); }
+.badge:active { transform: scale(0.96); }
+.badge__dots { display: inline-flex; gap: 4px; }
+.badge__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+.badge__dots i:last-child { background: var(--accent); }
+
+/* `backwards`, not `both`: a finished animation that still holds its values keeps its own layer, and the
+   password could no longer rise above the privacy glass */
+.card__body { position: relative; display: flex; flex-direction: column; gap: 12px; padding-top: 38px; animation: step-in 360ms var(--ease) backwards; }
+@keyframes step-in { from { opacity: 0; transform: translateX(10px); filter: blur(4px); } }
+.card__body > h1, .card__body > .hint, .card__body > .note, .card__body > .error, .card__body > .swap, .card__body > .back { margin-inline: 10px; }
+h1 { margin: 0 0 4px; text-align: center; font: 650 26px/1.15 'Urbanist', sans-serif; letter-spacing: var(--track-title); text-wrap: balance; }
+label { font-size: 13px; font-weight: 600; letter-spacing: var(--track-label); color: var(--muted); }
+.field { display: grid; gap: 6px; }
+.field label { padding-inline: 10px; }
+.field input { height: 52px; padding: 0 16px; border: 0; border-radius: var(--r); background: var(--field); font: 500 16px 'Urbanist', sans-serif; letter-spacing: var(--track-body); color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow 200ms ease; outline: none; }
+.field input:focus { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px rgb(63 111 216 / 0.16); }
+.field input::placeholder { color: #9aa8b8; }
+.field input[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--bad); }
+
+.error { min-height: 0; margin: -2px 0 0; font-size: 13.5px; font-weight: 550; color: var(--bad); }
+.error:empty { display: none; }
+.note, .hint { margin: 0; font-size: 13px; color: var(--muted); }
+.hint { text-align: center; }
+
+.cta { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border: 0; border-radius: var(--r); background: var(--ink); color: #fff;
+  font-size: 16px; font-weight: 650; overflow: hidden; transition: transform 160ms var(--ease), box-shadow 200ms ease;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.1), 0 10px 22px -10px rgb(19 35 58 / 0.7); }
+.cta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--ease); }
+.cta:active:not(:disabled) { transform: scale(0.97); }
+.cta:disabled { cursor: default; }
+.cta.is-busy::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%); animation: shimmer 900ms linear infinite; }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (hover: hover) and (pointer: fine) { .cta:hover:not(:disabled) svg { transform: translateX(3px); } }
+
+.link { border: 0; background: none; padding: 2px 4px; font-weight: 650; color: var(--accent); border-radius: 6px; }
+@media (hover: hover) and (pointer: fine) { .link:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.forgot { align-self: center; font-size: 14px; }
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 6px; margin-top: -6px; font-weight: 600; color: var(--muted); border-radius: 8px; }
+.back svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.or { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 2px 10px; font-size: 12.5px; color: var(--muted); }
+.or::before, .or::after { content: ''; height: 1px; background: var(--line); }
+.providers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.providers button { display: flex; align-items: center; justify-content: center; gap: 9px; height: 48px; border: 0; border-radius: var(--r); background: var(--field); font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--line); transition: transform 160ms var(--ease), box-shadow 200ms ease; }
+.providers svg { width: 18px; height: 18px; }
+.providers button:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .providers button:hover { box-shadow: inset 0 0 0 1.5px #b8c7d8; } }
+.swap { margin: 2px 0 4px; text-align: center; font-size: 14px; color: var(--muted); }
+
+/* ---------- the password ---------- */
+.pw { --tone: var(--accent); display: grid; gap: 8px; border-radius: var(--r); transition: box-shadow 260ms var(--ease); }
+.pw.tone-bad { --tone: var(--bad); } .pw.tone-warn { --tone: var(--warn); } .pw.tone-ok { --tone: var(--ok); } .pw.tone-great { --tone: var(--great); }
+.pw__head { display: flex; align-items: baseline; justify-content: space-between; padding-inline: 10px; }
+.pw__view { border: 0; background: none; padding: 2px 4px; font-size: 13px; font-weight: 650; color: var(--accent); border-radius: 6px; }
+.pw__box { position: relative; height: 52px; border-radius: var(--r); background: var(--field); overflow: hidden;
+  box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow 260ms ease; }
+.pw[class*='tone-'] .pw__box { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 55%, var(--line)); }
+.pw.is-focus .pw__box { box-shadow: inset 0 0 0 2px var(--tone), 0 0 0 4px color-mix(in srgb, var(--tone) 16%, transparent); }
+/* the input and the drawn letters share one monospace grid, so the caret sits on the letters */
+.pw__input, .pw__chars { font: 500 17px/1 'DM Mono', ui-monospace, monospace; letter-spacing: 0.12em; padding: 0 16px; }
+.pw__input { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; color: transparent; caret-color: var(--ink); outline: none; }
+.pw__input::selection { background: rgb(63 111 216 / 0.25); color: transparent; }
+.pw__chars { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; letter-spacing: 0; white-space: pre; pointer-events: none; }
+.pw__c { position: relative; display: inline-block; width: 1ch; height: 1.2em; margin-right: 0.12em; animation: c-in 180ms var(--ease); }
+@keyframes c-in { from { transform: translateY(-3px) scale(0.6); opacity: 0; } }
+.pw__dot, .pw__c b { transition: transform 300ms var(--ease), opacity 260ms ease, filter 300ms ease; transition-delay: calc(var(--i) * 16ms); }
+.pw__dot { position: absolute; left: 50%; top: 50%; width: 0.44em; height: 0.44em; margin: -0.22em 0 0 -0.22em; border-radius: 50%; background: var(--ink); }
+.pw__c b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 500; opacity: 0; transform: scale(0.35) translateY(0.2em); filter: blur(3px); }
+.pw.is-shown .pw__dot { transform: scale(0.15); opacity: 0; filter: blur(2px); }
+.pw.is-shown .pw__c b { opacity: 1; transform: none; filter: none; }
+
+.meter { display: grid; grid-template-columns: repeat(4, 1fr) 6.5em; gap: 4px; align-items: center; padding-inline: 10px; }
+.meter span { height: 4px; border-radius: 2px; background: var(--line); transform-origin: left; transition: background-color 360ms ease, transform 360ms var(--ease); }
+.meter em { font-style: normal; font-size: 12.5px; font-weight: 650; text-align: right; color: var(--tone); transition: color 300ms ease; }
+.meter[data-level='1'] span:nth-child(-n + 1), .meter[data-level='2'] span:nth-child(-n + 2),
+.meter[data-level='3'] span:nth-child(-n + 3), .meter[data-level='4'] span:nth-child(-n + 4) { background: var(--tone); animation: seg 360ms var(--ease); }
+@keyframes seg { from { transform: scaleX(0.3); } }
+.pw__rules { list-style: none; margin: 0; padding: 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12.5px; color: var(--ink); }
+.pw__rules li { display: flex; gap: 6px; align-items: flex-start; line-height: 1.3; transition: color 240ms ease; }
+.pw__rules svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pw__rules circle { stroke: #b9c6d4; transition: fill 240ms ease, stroke 240ms ease; }
+.pw__rules path { stroke: #fff; stroke-dasharray: 10; stroke-dashoffset: 10; transition: stroke-dashoffset 300ms var(--ease) 60ms; }
+.pw__rules li.ok { color: var(--muted); }
+.pw__rules li.ok circle { fill: var(--ok); stroke: var(--ok); }
+.pw__rules li.ok path { stroke-dashoffset: 0; }
+.pw__suggest { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(63 111 216 / 0.1); color: var(--accent); font-size: 13px; font-weight: 650; transition: transform 160ms var(--ease), background-color 160ms ease; }
+.chip svg { width: 13px; height: 13px; fill: currentColor; }
+.chip:active { transform: scale(0.97); }
+.chip--quiet { background: rgb(19 35 58 / 0.06); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .chip:hover { background: rgb(63 111 216 / 0.16); } .chip--quiet:hover { background: rgb(19 35 58 / 0.1); } }
+
+/* privacy glass: ribbed, frosted, over the whole card but the password, which stays clear and lifted */
+.glass { position: absolute; inset: 0; z-index: 2; border-radius: var(--R); pointer-events: none; opacity: 0;
+  background: repeating-linear-gradient(90deg, rgb(19 35 58 / 0.07) 0 1px, transparent 1px 4px), linear-gradient(160deg, rgb(214 228 243 / 0.72), rgb(236 242 249 / 0.62));
+  backdrop-filter: blur(7px) saturate(0.85); -webkit-backdrop-filter: blur(7px) saturate(0.85); transition: opacity 320ms var(--ease); }
+.card.is-private .glass { opacity: 1; }
+.card.is-private .pw { position: relative; z-index: 3; }
+.card.is-private .pw__box { box-shadow: inset 0 0 0 2px var(--tone), 0 0 0 6px rgb(255 255 255 / 0.85), 0 14px 30px -12px rgb(var(--sky-shade) / 0.7); }
+
+/* ---------- Archie, peeking over the card (his motion: src/archie.css) ---------- */
+.mascot { position: absolute; z-index: -1; right: 18px; top: -92px; width: 140px; height: 132px; animation: peek 4.5s ease-in-out infinite; }
+@keyframes peek { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+
+/* ---------- the age wheel ---------- */
+.age { display: grid; gap: 10px; }
+.age__value { margin: 4px 0 0; display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.age__value b { font: 500 64px/1 'DM Mono', ui-monospace, monospace; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; animation: num-in 260ms var(--ease); }
+.age__value span { font-size: 15px; font-weight: 600; color: var(--muted); }
+@keyframes num-in { from { opacity: 0.2; transform: translateY(6px); filter: blur(4px); } }
+.wheel { position: relative; height: 64px; border-radius: var(--r); background: rgb(19 35 58 / 0.04); box-shadow: inset 0 0 0 1.5px var(--line);
+  perspective: 620px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+.wheel:active { cursor: grabbing; }
+.wheel__lens { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 56px; translate: -50% 0; border-radius: calc(var(--r) - 6px); background: #fff; box-shadow: 0 1px 2px rgb(var(--sky-shade) / 0.25), 0 6px 14px -6px rgb(var(--sky-shade) / 0.5); }
+.wheel__drum { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.wheel__year { position: absolute; left: -25px; top: -21px; width: 50px; height: 42px; padding: 0; border: 0; background: none; backface-visibility: hidden;
+  font: 500 21px/42px 'DM Mono', ui-monospace, monospace; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--muted); text-align: center; cursor: pointer; }
+.wheel__year.on { color: var(--ink); font-weight: 500; }
+
+/* ---------- small bits ---------- */
+.mute { position: fixed; z-index: 10; top: 16px; right: 16px; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: rgb(255 255 255 / 0.7); backdrop-filter: blur(10px); box-shadow: 0 6px 16px -8px rgb(var(--sky-shade) / 0.7); transition: transform 160ms var(--ease); }
+.mute svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mute:active { transform: scale(0.94); }
+.toast { position: fixed; z-index: 60; left: 50%; bottom: 28px; translate: -50% 0; padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600;
+  box-shadow: 0 14px 30px -12px rgb(19 35 58 / 0.6); opacity: 0; transform: translateY(12px) scale(0.98); pointer-events: none; transition: opacity 260ms var(--ease), transform 260ms var(--ease); }
+.toast.is-on { opacity: 1; transform: none; }
+.plane { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; filter: drop-shadow(0 12px 14px rgb(var(--sky-shade) / 0.5)); }
+.puff { position: fixed; left: 0; top: 0; z-index: 49; width: 16px; height: 16px; border-radius: 50%; background: #fff; opacity: 0; pointer-events: none; filter: blur(1px); box-shadow: 0 0 12px 4px rgb(255 255 255 / 0.7); }
+.plane__top { fill: #fff; } .plane__fold { fill: #dbe7f4; } .plane__under { fill: #b6cbe2; }
+
+@media (max-width: 420px) { .pw__rules { grid-template-columns: 1fr; } h1 { font-size: 23px; } .mascot { right: 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .tile, .backdrop__grid, .mascot, .mascot__tape, .mascot__eyes { animation: none; }
+  .card, .card__body, .age__value b, .pw__c { animation: none; }
+  .pw__dot, .pw__c b { transition-duration: 1ms; transition-delay: 0ms; }
+  .auth.is-flying .card { animation: none; opacity: 0; transition: opacity 200ms; }
+}
+
+/* ================= Apple layer =================
+   The login, dressed the way Apple sign-in sheets are: the system typeface, a frosted glass card that
+   lets the plans behind show through, filled fields, Apple's blue for the main button. */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Urbanist', system-ui, sans-serif;
+  --accent: #0071e3; --fill: rgb(118 118 128 / 0.12); --glass: saturate(180%) blur(28px);
+}
+h1 { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Urbanist', system-ui, sans-serif; font-weight: 600; letter-spacing: -0.028em; }
+.card::before { background: rgb(255 255 255 / 0.72); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(var(--sky-shade) / 0.12), 0 24px 60px -24px rgb(var(--sky-shade) / 0.55); }
+.field input, .pw__box { background: var(--fill); box-shadow: none; }
+.field input:focus, .pw.is-focus .pw__box { background: #fff; box-shadow: 0 0 0 4px rgb(0 113 227 / 0.28), 0 0 0 1px var(--accent); }
+.pw[class*='tone-'] .pw__box { box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 60%, transparent); }
+.cta { background: var(--accent); box-shadow: 0 8px 20px -10px rgb(0 113 227 / 0.8); font-weight: 600; letter-spacing: -0.01em; }
+@media (hover: hover) and (pointer: fine) { .cta:hover:not(:disabled) { background: #0077ed; } }
+.providers button { background: rgb(255 255 255 / 0.9); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.04); }
+.link, .pw__view { color: #0066cc; }
+.chip { background: rgb(0 113 227 / 0.1); color: #0066cc; }
+.mute { background: rgb(255 255 255 / 0.66); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
+.toast { background: rgb(28 28 30 / 0.82); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
+.wheel { background: var(--fill); box-shadow: none; }

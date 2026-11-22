@@ -1,0 +1,14 @@
+/* The two typefaces, served from this site (bundled by Vite) instead of Google Fonts, so no visitor's
+   address reaches a third party just by opening a page. */
+@font-face {
+  font-family: 'Urbanist'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('../node_modules/@fontsource-variable/urbanist/files/urbanist-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../node_modules/@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Mono'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../node_modules/@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2') format('woff2');
+}

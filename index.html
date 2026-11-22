@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Archly: a 3D room planner for home renovations</title>
+<meta name="description" content="Type your walls in centimetres, add furniture at any size and look round the room at eye level. Free to use.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Archly: a 3D room planner for home renovations">
+<meta property="og:description" content="Walls typed in centimetres, furniture at any size, the room at eye level.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f8f6f1">
+<!-- <link rel="canonical" href="https://[the domain, once there is one]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
+<!-- keep this <style> after the links: layout.css resets --ly-scale. The --p-* values are Paper White · Ink
+     Black · Cornflower; src/landing.ts swaps them for the combo picked in Colours. -->
+<style>
+:root {
+  --p-bg: #f8f6f1; --p-surface: #eae8e4; --p-ink: #121316; --p-muted: #484849;
+  --p-accent: #121316; --p-accent-ink: #ffffff; --p-action: #121316; --p-action-ink: #ffffff;
+  --p-inv-bg: #121316; --p-inv-surface: #222325; --p-inv-ink: #f8f6f1; --p-inv-muted: #b2b1af;
+  --p-inv-accent: #6495ed; --p-inv-accent-ink: #0d0e10; --p-inv-action: #6495ed; --p-inv-action-ink: #0d0e10;
+  --spice: #6495ed; --second: #121316;
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-text: "Urbanist", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<!-- the combo picked on the last visit, before the first paint, so the page never flashes the default -->
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/iris-opens/moment.js">
+<!-- page CSS: only what sits inside a visual -->
+<style>
+  /* the hero's lit frame: the palette's third colour as a soft light behind the planner window */
+  .hero--centred .hero__window { background:
+    radial-gradient(70% 90% at 50% 0%, color-mix(in oklab, var(--spice) 55%, transparent), transparent 70%),
+    color-mix(in oklab, var(--spice) 18%, var(--p-bg)); }
+  .hero--centred .hero__window > .ly-piece { width: min(1040px, calc(100% - 2 * var(--s-6))); }
+  .shot { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 30px 60px -24px rgb(0 0 0 / .45); }
+  .ly-mark { background: var(--spice); }
+  /* the live planner: the real app in a frame across the wrap */
+  .live { position: relative; border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -30px rgb(0 0 0 / .35); background: var(--surface); }
+  .live__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(.86); }
+  .live { min-height: 320px; }
+  /* the button sits on a cover layer over the poster; the button itself keeps the kit's motion (no transform here) */
+  .live__cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; }
+  .live__cover > .btn { position: relative; }
+  .live.is-on .live__cover { display: none; }
+  .live iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  /* feature panels: a picture of the planner, or the wall list drawn live */
+  #walls .panel { --p-h: 360px; background: color-mix(in oklab, var(--spice) 16%, var(--surface)); }
+  /* out of flow, so a loaded picture never stretches its card past the section's two screens */
+  #walls .panel { position: relative; }
+  #walls .panel > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .walls-ui { position: absolute; left: 50%; top: 32px; width: min(380px, calc(100% - 48px)); transform: translateX(-50%); background: #fff; color: #15171b; border-radius: 12px; padding: 14px 16px; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 20px 40px -18px rgb(0 0 0 / .35); font: 500 14px/1.4 var(--font-text); }
+  .walls-ui table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .walls-ui th { text-align: left; font-weight: 500; color: #5d6067; font-size: 13px; padding-bottom: 6px; }
+  .walls-ui td { padding: 4px 6px 4px 0; }
+  .walls-ui td span { display: block; border: 1px solid #e3e3e1; border-radius: 7px; padding: 5px 8px; }
+  .walls-ui td:first-child { color: #5d6067; width: 28px; }
+  .walls-ui .is-off span { border-color: #e0a100; background: #fffaeb; }
+  .walls-ui p { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fef6dc; border: 1px solid #f3d27a; color: #4a3b06; font-size: 13px; }
+  #furniture .frame { background: color-mix(in oklab, var(--spice) 22%, var(--bg)); }
+  #furniture .frame { position: relative; padding: 0; overflow: hidden; }
+  #furniture .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 85% 50%; display: block; }
+  /* the saved file beside the questions: the planner's file buttons over the file they make */
+  .file-panel { --p-h: 220px; position: relative; margin-top: var(--s-5); background: color-mix(in oklab, var(--spice) 16%, var(--surface)); }
+  .file-ui { position: absolute; left: 24px; right: 24px; top: 28px; display: grid; gap: 14px; font: 500 14px/1.35 var(--font-text); color: #15171b; }
+  .file-ui__bar { display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 12px; background: #f8f6f1; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
+  .file-ui__btn { padding: 6px 12px; border-radius: 8px; background: #ebe9e4; font-weight: 600; }
+  .file-ui__saved { margin-left: auto; padding-right: 6px; color: #3d6b52; font-size: 13px; }
+  .file-ui__saved::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2fa36b; margin-right: 6px; vertical-align: 1px; }
+  .file-ui__file { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 18px 36px -18px rgb(0 0 0 / .35); }
+  .file-ui__file span { display: grid; gap: 2px; }
+  .file-ui__file small { color: #5d6067; font-size: 13px; }
+  /* the Colours menu: the 15 combos in three columns */
+  .combos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px var(--s-5); }
+  .combo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 500 15px/1.3 var(--font-text); text-align: left; cursor: pointer; min-height: 44px; }
+  .combo:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+  .combo[aria-pressed="true"] { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+  .combo__n { width: 18px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .combo__dots { display: inline-flex; }
+  .combo__dots i { width: 20px; height: 20px; border-radius: 50%; margin-left: -5px; box-shadow: 0 0 0 2px var(--bg); }
+  .combo__dots i:first-child { margin-left: 0; }
+  .mark--dots3 { display: inline-flex; gap: 3px; margin-right: 8px; vertical-align: 1px; }
+  .mark--dots3 i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .mark--dots3 i:last-child { background: var(--spice); }
+  .live { padding: 0; }
+  /* a 320px phone has no room for the nav button beside the menu; the hero holds the same action */
+  @media (max-width: 399px) { header.nav .nav__bar .nav__actions { display: none; } header.nav:not(.is-open) .nav__bar .nav__actions + .nav__toggle { margin-left: auto; } }
+  #walls .panel { height: var(--p-h); }
+  #walls .card { align-self: start; }
+  @media (min-width: 1024px) and (max-width: 1279px) { #walls .panel { --p-h: 220px; } }
+  @media (max-width: 1023px) { .combos { grid-template-columns: 1fr 1fr; } }
+  /* a phone keeps the four cards inside two screens */
+  @media (max-width: 639px) { .combos { grid-template-columns: 1fr; } #walls .panel { --p-h: 176px; } #walls .walls-ui { top: 12px; } #walls .walls-ui p { display: none; } .live { height: 520px; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav mega, close word, footer dark, rhythm space, buttons tonal, mark dots, grounds none
+     palette: the client's own 15 combos (Colours menu), default Paper White · Ink Black · Cornflower
+     moments: iris-opens on #furniture (ground-inverse) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark--dots3" aria-hidden="true"><i></i><i></i><i></i></span>Archly</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#planner">Planner</a></div>
+      <div class="nav__item"><a class="nav__link" href="#walls">Walls</a></div>
+      <div class="nav__item"><a class="nav__link" href="#furniture">Furniture</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#top">Colours <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap">
+            <div class="combos" data-palettes aria-label="Colour combos"></div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <!-- logged out: Log in and Sign up; logged in, landing.ts swaps them for the planner and Log out -->
+    <div class="nav__actions" data-auth-actions>
+      <a class="btn btn--secondary" href="login.html">Log in</a>
+      <a class="btn btn--primary" href="login.html?mode=signup">Sign up</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#furniture"><span>New: L-shaped tables</span><span class="muted">See the furniture</span></a>
+        <h1 id="hero-h">3D room planner for home renovations</h1>
+        <p class="hero__lead">Type each wall in centimetres, add a bed, sofa or L-shaped table at any size, then look round the room at eye level. Free to use.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="app.html">Start a room plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#planner">Try the planner here</a></div>
+      </div>
+      <div class="hero__window">
+        <div class="ly-piece"><img class="shot" src="/img/planner.jpg" width="1440" height="558" alt="The Archly planner showing a 540 by 420 cm living room in 3D with a sofa, rug, coffee table, shelf and L-shaped desk" fetchpriority="high" data-source="client" data-subject="the planner app"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="planner" aria-labelledby="planner-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="planner-h">The planner, running on this page</h2>
+        <p class="span-6 start-7 t-lead muted">A 540 by 420 cm living room is loaded. Drag the sofa, turn the desk with Q and E, or switch to the 2D plan. Nothing here is saved. <a class="link" href="app.html?demo">Open it full screen</a></p>
+      </div>
+      <figure class="live fill" style="margin: var(--s-7) 0 0">
+        <!-- the planner loads only on a click: the page stays light, and the wheel scrolls the page instead of zooming the room -->
+        <div class="live__cover"><img class="live__poster" src="/img/live.jpg" width="1280" height="600" alt="The Archly planner with a 540 by 420 cm living room, walls lowered" loading="lazy" data-source="client" data-subject="the planner app, walls down"><button class="btn btn--secondary" type="button" data-live-src="app.html?demo&amp;walls=down">Use the planner here</button></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section g2" id="walls" aria-labelledby="walls-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="walls-h">Walls from your tape measure</h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Each room’s walls in centimetres</h3>
+            <p>Measure inside the room and type 412 cm, then 90°. Rectangle, L and U shapes fill the list.</p>
+            <div class="panel">
+              <div class="walls-ui" role="img" aria-label="The wall list: 400, 300 and 380 cm, and a note that the last wall ends 20 cm from the start">
+                <table aria-hidden="true">
+                  <thead><tr><th>Wall</th><th>Length</th><th>Then turn</th></tr></thead>
+                  <tbody>
+                    <tr><td>1</td><td><span>400 cm</span></td><td><span>90°</span></td></tr>
+                    <tr><td>2</td><td><span>300 cm</span></td><td><span>90°</span></td></tr>
+                    <tr class="is-off"><td>3</td><td><span>380 cm</span></td><td><span>90°</span></td></tr>
+                  </tbody>
+                </table>
+                <p aria-hidden="true">The walls don't meet: the last wall ends 20 cm from the start.</p>
+              </div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Floor plan drawn to scale</h3>
+            <p>Dark walls, gaps for doors, blue for windows and every wall's length.</p>
+            <div class="panel"><img src="/img/plan.jpg" width="760" height="605" alt="The 2D plan of the living room: sofa, rug, coffee table, L-shaped desk and the wall lengths" loading="lazy" data-source="client" data-subject="the planner's 2D plan"></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Furniture you drag round the room</h3>
+          <p>Slide a piece in 1 cm steps. It stops flat against a wall, never through it.</p>
+          <div class="panel"><img src="/img/drag.jpg" width="760" height="518" alt="The sofa selected, with its size, 230 by 92 by 84 cm, and buttons to turn, copy and delete it" loading="lazy" data-source="client" data-subject="dragging furniture in the planner"></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Eye-level view of the room</h3>
+          <p>Stand at 160 cm and look round, with the walls in front of you lowered.</p>
+          <div class="panel"><img src="/img/eye.jpg" width="900" height="687" alt="The living room seen at eye level: the coffee table, sofa, cupboard and the door" loading="lazy" data-source="client" data-subject="the planner's eye-level view"></div>
+        </article>
+        <p class="span-12"><a class="link" href="#planner">Change a wall in the planner above</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="furniture" aria-labelledby="furniture-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="furniture-h">Furniture at your sizes, L-shaped tables too</h2>
+          <p class="t-lead">Pick a table, bed, sofa, chair, cupboard, shelf or rug, then type its width, depth and height. An L-shaped table takes the depth of its main top and the width of its side arm, on the left or the right.</p>
+          <ul class="stack-3" style="list-style:none;padding:0;margin:0">
+            <li>10 kinds of furniture, any size</li>
+            <li>Any colour, in matte, fabric, wood, gloss or metal</li>
+            <li>A sofa's cushions and a shelf's books follow its size</li>
+          </ul>
+          <a class="link" href="#planner">Try it in the planner above</a>
+        </div>
+        <div class="frame frame--split span-6 start-7"><img src="/img/ltable.jpg" width="900" height="600" alt="An L-shaped table selected in the planner, its main top 60 cm deep and its side arm 55 cm wide, on the left" loading="lazy" data-source="client" data-subject="the L-shaped table editor"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="questions-h">Questions</h2>
+          <p class="muted">Something else? We read every email.</p>
+          <a class="link" href="mailto:hello@archly.example">Email us</a>
+          <div class="panel file-panel">
+            <div class="file-ui" role="img" aria-label="A saved plan, Living room.room.json, 14 KB, with the planner's Open and Save file buttons">
+              <div class="file-ui__bar" aria-hidden="true"><span class="file-ui__btn">Open</span><span class="file-ui__btn">Save file</span><span class="file-ui__saved">Saved</span></div>
+              <div class="file-ui__file" aria-hidden="true">
+                <svg viewBox="0 0 32 40" width="32" height="40"><path d="M3 2h18l8 8v28H3z" fill="#fff" stroke="#c9cdd3" stroke-width="1.5"/><path d="M21 2v8h8" fill="none" stroke="#c9cdd3" stroke-width="1.5"/><rect x="8" y="20" width="16" height="10" rx="1.5" fill="var(--spice)"/></svg>
+                <span><b>Living room.room.json</b><small>14 KB · 1 room, 7 pieces of furniture</small></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Is the planner free?</h3><p>Yes. There is no account, no plan to buy and no pop-up asking for one.</p></div>
+          <div class="faq__item"><h3>Where is my plan saved?</h3><p>In this browser, half a second after each change. Save file downloads it, so you can keep a copy or send it.</p></div>
+          <div class="faq__item"><h3>Can my family open my plan?</h3><p>Send them the saved file. They open it with Open in the planner, on their own computer.</p></div>
+          <div class="faq__item"><h3>Can the planner scan my room with a camera?</h3><p>No. Type the sizes from a tape measure instead: it is closer to the real room than a photo.</p></div>
+          <div class="faq__item"><h3>Does the planner work on a phone?</h3><p>It opens, but it is made for a laptop with a mouse. Dragging furniture on a small screen is fiddly.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Start a room plan</h2><p class="t-lead">Free, with no account. Your plan stays in this browser until you save it as a file.</p></div>
+        <a class="btn btn--primary" href="app.html">Start a room plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Archly</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark--dots3" aria-hidden="true"><i></i><i></i><i></i></span>Archly</a>
+          <p class="footer__lede">A 3D room planner that runs in your browser.</p>
+        </div>
+        <div class="span-3 start-7 footer__col"><h3>Planner</h3><ul><li><a href="#planner">Live planner</a></li><li><a href="#walls">Walls</a></li><li><a href="#furniture">Furniture</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Help</h3><ul><li><a href="#questions">Questions</a></li><li><a href="mailto:hello@archly.example">Email us</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>&copy; 2026 Archly</span></div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script type="module" src="/src/landing.ts"></script>
+</body>
+</html>

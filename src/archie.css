@@ -1,0 +1,19 @@
+/* Archie's motion, shared by every page he appears on: he blinks, his raised hand waves, and when told to
+   look away he turns, shuts his eyes and covers them with both mitts. */
+.archie { display: block; overflow: visible; --archie-ease: cubic-bezier(0.23, 1, 0.32, 1); }
+.archie .mascot__body, .archie .mascot__face, .archie .mascot__look, .archie .mascot__paws, .archie .mascot__mouth, .archie .mascot__tape, .archie .archie__arms {
+  transform-box: fill-box; transform-origin: center; transition: transform 460ms var(--archie-ease), opacity 260ms ease; }
+.archie .mascot__body { transform-origin: 50% 100%; }
+.archie .mascot__tape { transform-origin: 15% 100%; animation: archie-wave 2.8s ease-in-out infinite alternate; }
+.archie .mascot__paws { transform: translateY(72px); opacity: 0; } /* parked below the card's edge until he hides his eyes */
+.archie.is-away .mascot__paws { opacity: 1; }
+.archie .mascot__eyes { transform-box: fill-box; transform-origin: center; animation: archie-blink 4.8s infinite; }
+@keyframes archie-wave { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+@keyframes archie-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.archie.is-away .mascot__body { transform: rotate(-6deg); }
+.archie.is-away .mascot__face { transform: translateX(-6px); }
+.archie.is-away .mascot__look { transform: translateX(-3px) scaleY(0.15); }
+.archie.is-away .mascot__paws { transform: translateY(0); }
+.archie.is-away .mascot__mouth { transform: scaleX(0.55) translateY(1px); }
+.archie.is-away .archie__arms { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .archie .mascot__tape, .archie .mascot__eyes { animation: none; } }
