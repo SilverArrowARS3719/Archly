@@ -1,0 +1,19 @@
+node_modules
+dist
+.taste-skill
+.claude
+*.log
+shots
+.vercel
+.env
+.env.*
+github-upload
+
+# spare copies of the design kit; the site uses the ones in public/assets
+/backgrounds/
+/diagrams/
+/motion/
+/ui/
+# shortcut: only the 16 kit files the site loads are in the repo; ignoring the folder keeps the demos and
+# unused parts out. A new file the site needs from here must be added with `git add -f`.
+/public/assets/

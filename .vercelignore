@@ -1,0 +1,8 @@
+# Not needed to build the site, and some of it (browser profiles, screenshots) should never be uploaded.
+node_modules
+dist
+shots
+.taste-skill
+.claude
+*.log
+github-upload
