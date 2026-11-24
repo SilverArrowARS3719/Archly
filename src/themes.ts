@@ -1,28 +1,16 @@
-// The 15 colour combos. In each, the first two colours are the main pair (the ground and the second
+// The three colour combos. In each, the first two colours are the main pair (the ground and the second
 // ground), the third is the accent that gives it some salt. Everything else (text, muted text,
 // surfaces, button text) is derived so it stays readable on every combo.
 
 export type Palette = { id: string; name: string; colors: [string, string, string] }
 
 export const PALETTES: Palette[] = [
-  { id: 'sapphire', name: 'Sapphire · Ocean Cyan · Neon Jade', colors: ['#0f3d91', '#18b4d8', '#1fe0a8'] },
-  { id: 'petrol', name: 'Petrol · Ice White · Signal Lime', colors: ['#0b3a46', '#eef6f8', '#c6f432'] },
   { id: 'pool-ink', name: 'Pool Blue · Arcade Ink · Bubblegum', colors: ['#3fb6e6', '#16132b', '#ff6fb5'] },
-  { id: 'dawn', name: 'Dawn Rose · Black Cherry · First Light', colors: ['#e7a3a6', '#3b0d1f', '#fff5e4'] },
-  { id: 'midnight', name: 'Midnight Navy · Cloud White · Electric Lime', colors: ['#0b1a3a', '#f4f6fa', '#b8ff1f'] },
-  { id: 'paper', name: 'Paper White · Ink Black · Cornflower', colors: ['#f8f6f1', '#121316', '#6495ed'] },
-  { id: 'lemon', name: 'Lemon · Cobalt · Hot Pink', colors: ['#fff04d', '#0047ab', '#ff3d8b'] },
-  { id: 'ice', name: 'Ice Blue · Midnight Ink · Vermilion', colors: ['#d9eefb', '#0e1a2b', '#e34234'] },
-  { id: 'forest', name: 'Forest · Ivory · Coral', colors: ['#1f4d3a', '#fbf8ef', '#ff7f61'] },
-  { id: 'sugar', name: 'Sugar Violet · Vanilla Cream · Cherry Red', colors: ['#b49ddb', '#fbf1d9', '#d2042d'] },
-  { id: 'pool-cocoa', name: 'Pool Blue · Dark Cocoa · Solar Yellow', colors: ['#3fb6e6', '#3b2418', '#ffc727'] },
-  { id: 'porcelain', name: 'Porcelain · Carbon · Ultramarine', colors: ['#f3f1ec', '#1c1c1e', '#2a3cff'] },
   { id: 'mandarin', name: 'Mandarin Orange · Forest Green · Crest Yellow', colors: ['#f58025', '#1f5a32', '#ffd23f'] },
-  { id: 'onyx', name: 'Onyx Black · Electric Indigo · Tropical Mint', colors: ['#0f0f11', '#5b2bff', '#3ee6b4'] },
-  { id: 'teal', name: 'Teal Blue · Navy Blue · Crimson Pink', colors: ['#1f7a8c', '#14213d', '#e0245e'] },
+  { id: 'lemon', name: 'Lemon · Cobalt · Hot Pink', colors: ['#fff04d', '#0047ab', '#ff3d8b'] },
 ]
 
-export const DEFAULT_PALETTE = 'paper'
+export const DEFAULT_PALETTE = 'pool-ink'
 export const THEME_KEY = 'room-planner:theme'
 
 // --- colour maths (sRGB, WCAG contrast) ---
@@ -45,7 +33,7 @@ function inkOn(ground: string, preferred: string, need: number) {
 }
 /** Muted text: as far toward the ground as it can go while still reading at `need`:1 (4.5 for labels;
  *  the home page asks 7 because its grey runs as body text: the hero's lead, a heading's second half). */
-function mutedOn(ground: string, ink: string, need = 4.6) {
+function mutedOn(ground: string, ink: string, need = 7) {
   for (let t = 0.45; t > 0; t -= 0.025) { const m = mix(ink, ground, t); if (contrast(m, ground) >= need) return m }
   return ink
 }

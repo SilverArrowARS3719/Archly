@@ -115,7 +115,7 @@ export function RoomsTab({ project }: { project: Project }) {
         </div>
         </>}
       </section>
-      {room ? <RoomEditor room={room} canDelete={project.rooms.length > 1} /> : (
+      {room ? <RoomEditor room={room} canDelete /> : (
         <section><p className="hint">Select a room to change its walls, colours, doors and windows. On the 2D plan you can also click a room's floor, then drag it into place.</p></section>
       )}
       <section>

@@ -1,5 +1,5 @@
 import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { DrawTool, SnapGuides } from './DrawTool'
+import { DrawTool, PlaceTool, SnapGuides } from './DrawTool'
 import { Archie } from '../Archie'
 import { Walk } from './Walk'
 import { MOUSE, NeutralToneMapping, Object3D, OrthographicCamera as OrthoCam } from 'three'
@@ -27,9 +27,10 @@ export function Scene() {
   // how high each floor sits; a stable array while the rooms do not change, so memoised meshes stay put
   const bases = useMemo(() => levelsOf(project.rooms).map((k) => levelBase(project.rooms, k)), [project.rooms])
   const theme = derive(paletteById(useStore((s) => s.palette)))
-  // the space around the rooms: a soft tint of the palette's ground, so the rooms always stand out from it
-  const sky = mix(theme.bg, theme.dark ? '#17191d' : '#eef1f4', 0.78)
-  const gridLine = mix(sky, theme.dark ? '#ffffff' : '#000000', 0.08)
+  // the space around the rooms: a cool mid grey with a touch of the palette, darker than any floor or wall
+  // colour, so cream walls and wooden floors always stand out from it, on every combo
+  const sky = mix('#aab1bd', theme.bg, 0.12)
+  const gridLine = mix(sky, '#000000', 0.16)
   // the first frame compiles every shader and can take a few seconds: show the plan is on its way
   const [ready, setReady] = useState(false)
   return (
@@ -83,6 +84,7 @@ export function Scene() {
         </EffectComposer>
       )}
       {plan && <DrawTool />}
+      {plan && <PlaceTool />}
       {plan && <SnapGuides />}
       {walk && <Suspense fallback={null}><Walk /></Suspense>}
       {!walk && <OrbitControls
@@ -143,9 +145,11 @@ function Ground({ project, line, shadows }: { project: Project; line: string; sh
       {/* the effects composer turns the renderer's auto-clear off, so the floor shadow's render target would
           keep every past frame: anything moving (a walker, a dragged chair) left smudged footprints */}
       <AutoClear on />
-      {shadows && <ContactShadows
-        key={dragging ? 'drag' : version}
-        frames={dragging ? Infinity : 1}
+      {/* hidden while something is dragged: redrawn every frame it smeared marks over rugs and floors, and
+          cost a frame's worth of work on every move; it is drawn again where the piece lands */}
+      {shadows && !dragging && <ContactShadows
+        key={version}
+        frames={1}
         position={[(b.minX + b.maxX) / 2, 0.003, (b.minZ + b.maxZ) / 2]}
         scale={span}
         resolution={512}

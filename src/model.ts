@@ -172,6 +172,9 @@ export function defaultProject(): Project {
   }
 }
 
+/** A plan with nothing in it yet: where a new account and the New button start, ready to draw the first room. */
+export const emptyProject = (): Project => ({ ...defaultProject(), rooms: [], items: [], lights: [] })
+
 /** The furnished living room the home page shows (app.html?demo). Never saved. */
 export function demoProject(): Project {
   const room: Room = {
@@ -274,9 +277,10 @@ export function roomCenter(room: Room): Pt {
 export function clampToRoom(rooms: Room[], item: Pick<Item, 'size' | 'rotY'> & { pos?: Pt; level?: number }, from: Pt, x: number, z: number): Pt {
   const c = Math.abs(Math.cos(item.rotY)), s = Math.abs(Math.sin(item.rotY))
   const hx = (c * item.size.w + s * item.size.d) / 2, hz = (s * item.size.w + c * item.size.d) / 2
-  for (const r of rooms) {
-    if (levelOf(r) !== levelOf(item)) continue // the room it stands in is on its own floor
-    if (!inRoom(r, from)) continue
+  // the room it is being moved into, else the one it started in: furniture carries across into other rooms
+  const here = (p: Pt) => rooms.find((r) => levelOf(r) === levelOf(item) && inRoom(r, p))
+  const into = here({ x, z }) ?? here(from)
+  for (const r of into ? [into] : []) {
     const pts = wallPoints(r).pts
     const minX = Math.min(...pts.map((p) => p.x)) + r.origin.x, maxX = Math.max(...pts.map((p) => p.x)) + r.origin.x
     const minZ = Math.min(...pts.map((p) => p.z)) + r.origin.z, maxZ = Math.max(...pts.map((p) => p.z)) + r.origin.z

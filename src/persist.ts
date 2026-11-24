@@ -1,5 +1,5 @@
 import { account, supabase } from './auth/account'
-import { DEFAULT_LSHAPE, defaultProject, FLOOR_STYLES, HINGES, ITEM_KINDS, MATERIALS, Project } from './model'
+import { DEFAULT_LSHAPE, emptyProject, FLOOR_STYLES, HINGES, ITEM_KINDS, MATERIALS, Project } from './model'
 
 const APP = 'room-planner'
 const VERSION = 1
@@ -101,7 +101,7 @@ export function loadAutosave(): Project {
   } catch {
     // storage blocked or autosave damaged: start fresh rather than crash
   }
-  return defaultProject()
+  return emptyProject()
 }
 
 export function writeAutosave(project: Project): boolean {
@@ -126,14 +126,21 @@ function pushSoon(text: string) {
   pushTimer = setTimeout(() => void flushCloud(), 2000)
 }
 
-/** Sends the latest change to the account now (before logging out, say). */
-export async function flushCloud() {
+/** Sends the latest change to the account now (before logging out, say). False when it could not get there. */
+export async function flushCloud(): Promise<boolean> {
   clearTimeout(pushTimer)
   const s = account.session(), text = pending
   pending = null
-  if (!s || text === null) return
+  if (!s || text === null) return !!s
   const { error } = await supabase.from('plans').upsert({ user_id: s.id, data: JSON.parse(text), updated_at: new Date().toISOString() })
   if (error) pending ??= text // offline: the next change tries again, and the next visit sends this browser's copy
+  return !error
+}
+
+/** The Save button: this browser's copy and the account's, now. */
+export async function saveNow(project: Project): Promise<boolean> {
+  writeAutosave(project) // also queues the account's copy, which goes now instead of in 2 s
+  return flushCloud()
 }
 
 /** Before the planner opens: whichever copy is newer wins, the account's or this browser's. */

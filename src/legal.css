@@ -1,0 +1,17 @@
+:root { color-scheme: light; --ink: #15171b; --muted: #3f444c; --line: #dcdfe4; --accent: #0b57d0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fbfbfa; color: var(--ink); font: 450 17px/1.65 'Urbanist', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.legal { max-width: 720px; margin: 0 auto; padding: 32px 16px 120px; }
+.legal__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+.legal__top a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.legal__top nav a { margin-left: 16px; font-weight: 600; color: var(--accent); }
+h1 { margin: 0 0 6px; font-size: clamp(32px, 5vw, 44px); line-height: 1.1; }
+.legal__date { margin: 0 0 32px; color: var(--muted); }
+h2 { margin: 40px 0 8px; font-size: 22px; line-height: 1.3; }
+p, li { color: var(--ink); }
+ul { padding-left: 22px; }
+a { color: var(--accent); }
+.legal__note { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15.5px; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 700; }

@@ -28,6 +28,13 @@ type State = {
   tab: Tab
   /** The room being drawn on the plan: the corners placed so far (null when not drawing). */
   drawing: Pt[] | null
+  /** Drawing a closed room, or a corridor: a band of corridorWidth around the clicked middle line. */
+  drawKind: 'room' | 'corridor'
+  corridorWidth: number
+  /** The pen snaps to angles, 5 cm lengths and other corners; off draws exactly where you click. */
+  snap: boolean
+  /** Clicking a wall on the plan puts this in it, centred where you click. */
+  placing: 'door' | 'window' | null
   /** Lines a dragged room has snapped to, drawn on the plan while dragging. */
   guides: { x?: number; z?: number } | null
   walker: Walker
@@ -41,7 +48,7 @@ type State = {
   redo: () => void
   select: (s: Selection) => void
   setView: (name: ViewName) => void
-  set: (s: Partial<Pick<State, 'showLabels' | 'focus' | 'wallMode' | 'dragging' | 'quality' | 'tab' | 'drawing' | 'guides' | 'walker' | 'zoom' | 'group' | 'level'>>) => void
+  set: (s: Partial<Pick<State, 'showLabels' | 'focus' | 'wallMode' | 'dragging' | 'quality' | 'tab' | 'drawing' | 'guides' | 'walker' | 'zoom' | 'group' | 'level' | 'drawKind' | 'corridorWidth' | 'snap' | 'placing'>>) => void
   setPalette: (id: string) => void
 }
 
@@ -98,6 +105,10 @@ export const useStore = create<State>((set, get) => ({
   quality: 'high',
   tab: 'furniture',
   drawing: null,
+  drawKind: 'room',
+  corridorWidth: 1.2,
+  snap: true,
+  placing: null,
   guides: null,
   walker: { person: 'woman', camera: 'third' },
   zoom: null,
@@ -133,7 +144,7 @@ export const useStore = create<State>((set, get) => ({
   // walking clears the selection: its editor and floating bar have no place in a walk
   setView: (name) => set((s) => {
     lastWorking = workingRoom(s.project, s.selected)?.id ?? lastWorking
-    return { view: { name, n: s.view.n + 1 }, drawing: name === 'plan' ? s.drawing : null, selected: name === 'walk' ? null : s.selected }
+    return { view: { name, n: s.view.n + 1 }, drawing: name === 'plan' ? s.drawing : null, placing: name === 'plan' ? s.placing : null, selected: name === 'walk' ? null : s.selected }
   }),
   set: (s) => set(s),
   setPalette: (id) => { savePaletteId(id); set({ palette: id }) },
@@ -259,7 +270,6 @@ export const actions = {
   remove() {
     const s = useStore.getState(), sel = s.selected
     if (!sel) return
-    if (sel.kind === 'room' && s.project.rooms.length <= 1) return // a plan keeps at least one room
     const ids = pickedItems(s)
     s.commit()
     s.update((p) => {

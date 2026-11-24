@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { defaultProject, levelsOf } from '../model'
-import { downloadProject, flushCloud, pickProjectFile } from '../persist'
+import { emptyProject, levelsOf } from '../model'
+import { downloadProject, flushCloud, pickProjectFile, saveNow } from '../persist'
+import { ask, toast } from './Dialog'
 import { DEMO, useStore, ViewName, WallMode } from '../store'
 import { PALETTES, paletteById } from '../themes'
 import { Segmented } from './fields'
@@ -12,7 +13,21 @@ export function startDrawing() {
   const s = useStore.getState()
   if (s.view.name !== 'plan') s.setView('plan')
   s.select(null)
-  s.set({ drawing: [], tab: 'room' })
+  s.set({ drawing: [], drawKind: 'room', placing: null, tab: 'room' })
+}
+
+/** New: after a clear question, the plan you have now goes (Undo brings it back) and an empty one waits for its first room. */
+export async function newPlan() {
+  const go = await ask({
+    title: 'Leave this plan and start a new one?',
+    body: 'Your current plan is deleted from this browser and your account. Download a copy first if you want to keep it.',
+    yes: 'Delete this plan', no: 'Cancel', danger: true,
+  })
+  if (!go) return
+  const s = useStore.getState()
+  s.replace(emptyProject())
+  s.set({ level: 0 })
+  startDrawing()
 }
 
 export function Toolbar({ saved }: { saved: boolean }) {
@@ -31,9 +46,12 @@ export function Toolbar({ saved }: { saved: boolean }) {
         </div>
       ) : (
         <div className="group">
-          <button className="ghost" onClick={() => { if (confirm('Start a new project? Save first if you want to keep this one.')) s.replace(defaultProject()) }}>New</button>
-          <button className="ghost" onClick={() => pickProjectFile().then((p) => { if (confirm(`Open “${p.name || 'this file'}”? It replaces the plan on screen (Undo brings it back).`)) s.replace(p) }).catch((e) => alert(e.message))}>Open</button>
-          <button className="ghost" onClick={() => downloadProject(s.project)}>Save file</button>
+          <button className="ghost" onClick={newPlan} title="Start again with an empty plan">New</button>
+          <button className="ghost" title="Open a plan saved on this computer" onClick={() => pickProjectFile().then(async (p) => {
+            if (await ask({ title: `Open “${p.name || 'this file'}”?`, body: 'It takes the place of the plan you have now. Undo brings that one back.', yes: 'Open it' })) s.replace(p)
+          }).catch((e) => toast(e.message))}><span className="wide">Open file</span><span className="narrow">Open</span></button>
+          <button className="ghost" title="Save to your Archly account, so it is there on any device" onClick={() => saveNow(s.project).then((ok) => toast(ok ? 'Saved to your account' : 'Saved on this device. Your account will get it once you are back online.'))}>Save</button>
+          <button className="ghost icon" title="Download a copy to this computer" aria-label="Download a copy" onClick={() => downloadProject(s.project)}><Icon d="M10 3v10m-4-4 4 4 4-4M4 16h12" /></button>
           <span className={saved ? 'saved' : 'saved off'} role="status">{saved ? 'Saved' : 'Not saved'}</span>
         </div>
       )}
@@ -53,8 +71,8 @@ export function Toolbar({ saved }: { saved: boolean }) {
             onChange={(v) => s.set({ wallMode: v })}
           />
         )}
-        <button className={'draw' + (s.drawing ? ' on' : '')} onClick={() => (s.drawing ? s.set({ drawing: null }) : startDrawing())} aria-pressed={!!s.drawing}>
-          <Icon d="M4 16 14 6l2 2L6 18H4zM12 8l2 2" /> {s.drawing ? 'Stop drawing' : <><span className="wide">Draw a room</span><span className="narrow">Draw</span></>}
+        <button className={'draw' + (s.drawing || s.placing ? ' on' : '')} onClick={() => (s.drawing || s.placing ? s.set({ drawing: null, placing: null }) : startDrawing())} aria-pressed={!!(s.drawing || s.placing)} title="Draw rooms and corridors, and put in doors and windows">
+          <Icon d="M4 16 14 6l2 2L6 18H4zM12 8l2 2" /> {s.drawing || s.placing ? 'Stop drawing' : <><span className="wide">Draw a room</span><span className="narrow">Draw</span></>}
         </button>
       </div>
       <div className="group">
@@ -106,13 +124,13 @@ function AccountButton() {
   const who = me.email
   return (
     <button className="ghost avatar" title={`Logged in as ${who}. Click to log out.`} aria-label={`Log out of ${who}`}
-      onClick={() => { if (confirm(`Log out of ${who}? Your plan is saved to your account.`)) void flushCloud().then(() => account.signOut()).then(() => location.assign('./')) }}>
+      onClick={async () => { if (await ask({ title: 'Log out?', body: `You are logged in as ${who}. Your plan is saved to your account.`, yes: 'Log out' })) void flushCloud().then(() => account.signOut()).then(() => location.assign('./')) }}>
       {me.email[0].toUpperCase()}
     </button>
   )
 }
 
-/** The 15 colour combos. Opens from its button; Escape or a click outside closes it. */
+/** The colour combos. Opens from its button; Escape or a click outside closes it. */
 export function PalettePicker() {
   const palette = useStore((s) => s.palette)
   const setPalette = useStore((s) => s.setPalette)

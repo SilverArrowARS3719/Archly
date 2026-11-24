@@ -8,6 +8,8 @@ import { Toolbar } from './ui/Toolbar'
 import { Segmented } from './ui/fields'
 import { walkKey } from './scene/Walk'
 import { DrawBar } from './ui/DrawBar'
+import { Overlays } from './ui/Dialog'
+import { EmptyFloor, Tips, Welcome } from './ui/Welcome'
 
 /** Walk mode's own bar: who walks, which view, the keys, and the way out. */
 function WalkBar() {
@@ -40,7 +42,7 @@ export function App() {
   const hasSel = useStore((s) => !!s.selected)
   const selKind = useStore((s) => s.selected?.kind)
   const view = useStore((s) => s.view.name)
-  const drawing = useStore((s) => !!s.drawing)
+  const drawing = useStore((s) => !!s.drawing || !!s.placing)
   const palette = useStore((s) => s.palette)
 
   useEffect(() => {
@@ -76,7 +78,7 @@ export function App() {
       const s = useStore.getState()
       const key = e.key.toLowerCase()
       const ctrl = e.ctrlKey || e.metaKey
-      if (s.drawing && !ctrl) return // the pen has the keys while drawing (DrawTool)
+      if ((s.drawing || s.placing) && !ctrl) return // the pen has the keys while drawing (DrawTool)
       if (s.view.name === 'walk' && !ctrl) {
         // WASD walks (Walk.tsx); V swaps first and third person; Escape leaves the walk
         if (key === 'v') s.set({ walker: { ...s.walker, camera: s.walker.camera === 'first' ? 'third' : 'first' } })
@@ -110,6 +112,8 @@ export function App() {
       <main>
         <div className="viewport">
           <Scene />
+          <EmptyFloor />
+          <Tips />
           {view !== 'walk' && (
             <div className="zoombar" role="group" aria-label="Zoom">
               <button aria-label="Zoom in" title="Zoom in" onClick={() => useStore.getState().set({ zoom: { dir: 1, n: Date.now() } })}>+</button>
@@ -131,6 +135,8 @@ export function App() {
         </div>
         <Panel />
       </main>
+      <Welcome />
+      <Overlays />
     </div>
   )
 }

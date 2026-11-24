@@ -25,10 +25,17 @@ export function useFloorDrag(
 ) {
   const controls = useThree((s) => s.controls) as { enabled: boolean } | null
   const drag = useRef<{ dx: number; dz: number; moved: boolean; from: Pt } | null>(null)
+  // the pointer can report several moves a frame; only the latest is applied, once per frame, so a heavy
+  // move (a room and everything in it) never queues up behind the pointer
+  const pending = useRef<{ x: number; z: number; from: Pt; free: boolean } | null>(null)
+  const frame = useRef(0)
+  const flush = () => { frame.current = 0; const p = pending.current; pending.current = null; if (p) move(p.x, p.z, p.from, p.free) }
 
   const end = (e: ThreeEvent<PointerEvent>) => {
     pressing.on = false
     if (!drag.current) return
+    cancelAnimationFrame(frame.current)
+    flush() // the last move lands where the pointer let go
     drag.current = null
     try { (e.target as any).releasePointerCapture?.(e.pointerId) } catch { /* was never captured */ }
     if (controls) controls.enabled = true
@@ -62,7 +69,8 @@ export function useFloorDrag(
         useStore.getState().set({ dragging: true })
         document.body.style.cursor = 'grabbing'
       }
-      move(Math.round((hit.x + d.dx) * 100) / 100, Math.round((hit.z + d.dz) * 100) / 100, d.from, e.nativeEvent.altKey) // 1 cm steps
+      pending.current = { x: Math.round((hit.x + d.dx) * 100) / 100, z: Math.round((hit.z + d.dz) * 100) / 100, from: d.from, free: e.nativeEvent.altKey } // 1 cm steps
+      if (!frame.current) frame.current = requestAnimationFrame(flush)
     },
     onPointerUp: end,
     onPointerCancel: end,

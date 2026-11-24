@@ -1,7 +1,7 @@
 /* Logging in: a card on a sky. Corners are concentric: anything inset by the card's padding takes the
    card's radius minus that padding, so the curves run parallel. */
 :root {
-  --ink: #13233a; --muted: #5a6b80; --line: #d6e0ea; --field: #ffffff;
+  --ink: #13233a; --muted: #3d4a5c; /* 8.6:1 on white: every grey label reads easily */ --line: #d6e0ea; --field: #ffffff;
   --accent: #3f6fd8; --bad: #cf3f3f; --warn: #c98516; --ok: #2c9466; --great: #16805a;
   --sky-shade: 74 98 130; /* the backdrop's own blue-grey, for every shadow cast on it */
   --R: 30px; --pad: 12px; --r: calc(var(--R) - var(--pad)); /* card radius, its padding, the inner radius */
@@ -222,3 +222,6 @@ h1 { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI
 .mute { background: rgb(255 255 255 / 0.66); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
 .toast { background: rgb(28 28 30 / 0.82); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
 .wheel { background: var(--fill); box-shadow: none; }
+
+.legalnote { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted, #3f444c); text-align: center; }
+.legalnote a { color: inherit; text-decoration: underline; }

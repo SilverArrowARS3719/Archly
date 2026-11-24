@@ -154,6 +154,7 @@ export function AuthPage() {
                     Microsoft
                   </button>
                 </div>
+                {isNew && <p className="legalnote">By making an account you agree to the <a href="terms.html">Terms</a> and the <a href="privacy.html">Privacy policy</a>.</p>}
                 <p className="swap">
                   {isNew ? 'Already have an account?' : 'New to Archly?'}{' '}
                   <button type="button" className="link" onClick={() => { setMode(isNew ? 'login' : 'signup'); setPassword('') }}>{isNew ? 'Log in' : 'Make an account'}</button>

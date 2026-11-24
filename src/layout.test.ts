@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clampToRoom, copyFloorUp, eyePoint, fitsIn, freeSpot, levelBase, levelsOf, SLAB, stairT, inRoom, newRoom, PRESETS, roomBeside, roomMiddle, roomArea, roomFromCorners, sharedSpans, snapRoomOrigin, turnRoom, wallOpenings, wallPoints, worldCorners } from './model'
-import { snapCorner } from './draw'
+import { corridorOutline, snapCorner, wallAt } from './draw'
 import { clearFraction, collide, furnitureBoxes, onStairs, wallSegments } from './walk'
 import { parseProject, serialize } from './persist'
 import { defaultProject } from './model'
@@ -310,5 +310,36 @@ describe('walking', () => {
   it('the camera stops short of a wall behind the walker', () => {
     expect(clearFraction({ x: 2, z: 1.5 }, { x: 6, z: 1.5 }, segs)).toBeLessThan(0.6)
     expect(clearFraction({ x: 2, z: 1.5 }, { x: 3, z: 1.5 }, segs)).toBe(1)
+  })
+})
+
+describe('furniture between rooms, corridors and the door tool', () => {
+  const a = roomFromCorners([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 0, z: 3 }], 'A')
+  const b = roomFromCorners([{ x: 4.12, z: 0 }, { x: 8, z: 0 }, { x: 8, z: 3 }, { x: 4.12, z: 3 }], 'B')
+  const chair = { size: { w: 0.5, d: 0.5, h: 0.9 }, rotY: 0 }
+  it('a piece dragged into the next room lands in that room, inside its walls', () => {
+    const p = clampToRoom([a, b], chair, { x: 2, z: 1.5 }, 6, 1.5)
+    expect(inRoom(b, p)).toBe(true)
+    expect(p).toEqual({ x: 6, z: 1.5 })
+    // pushed against the far wall of the new room it stops flush, like in its own room
+    expect(clampToRoom([a, b], chair, { x: 2, z: 1.5 }, 7.99, 1.5).x).toBe(7.75)
+    // dragged out of every room it stays in the room it came from
+    expect(clampToRoom([a, b], chair, { x: 2, z: 1.5 }, 2, 9).z).toBe(2.75)
+  })
+  it('a corridor is a band its width wide around the clicked line, mitred at the turn', () => {
+    const band = corridorOutline([{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 4 }], 1.2)
+    expect(band).toHaveLength(6)
+    const room = roomFromCorners(band, 'Corridor')
+    expect(inRoom(room, { x: 2.5, z: 0.5 })).toBe(true)
+    expect(inRoom(room, { x: 2.5, z: 0.7 })).toBe(false) // 60 cm each side of the middle
+    expect(inRoom(room, { x: 5.5, z: 2 })).toBe(true) // the second leg
+    expect(corridorOutline([{ x: 0, z: 0 }], 1)).toEqual([])
+  })
+  it('the door tool finds the wall clicked and how far along it', () => {
+    const w = wallAt([a, b], 0, { x: 1.5, z: -0.05 }, 0.1)!
+    expect(w.room.name).toBe('A')
+    expect(w.t).toBeCloseTo(1.5)
+    expect(wallAt([a, b], 0, { x: 2, z: 1.5 }, 0.1)).toBeNull() // the middle of a floor is no wall
+    expect(wallAt([a, b], 1, { x: 1.5, z: -0.05 }, 0.1)).toBeNull() // another floor
   })
 })

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { CanvasTexture, DoubleSide, OrthographicCamera, Path, RepeatWrapping, Shape, SRGBColorSpace } from 'three'
 import { ThreeEvent, useFrame } from '@react-three/fiber'
 import { Html, Line } from '@react-three/drei'
@@ -85,7 +85,7 @@ export function RoomMesh({ room, base = 0, ghost = false, active = true }: { roo
   const floor = useMemo(() => outlineShape(below), [pts, below])
   const ceiling = useMemo(() => outlineShape(up), [pts, up])
   const n = room.walls.length
-  const shared = room.walls.map((_, i) => sharedSpans(rooms, room, i))
+  const shared = useMemo(() => room.walls.map((_, i) => sharedSpans(rooms, room, i)), [rooms, room])
   const outline = useMemo(() => new Float32Array(pts.flatMap((p) => [p.x, 0.03, p.z])), [pts])
 
   // On the 2D plan a selected room drags across the floor, its furniture with it, snapping its edges to
@@ -164,7 +164,7 @@ export function RoomMesh({ room, base = 0, ghost = false, active = true }: { roo
       {room.walls.map((w, i) => (
         // a corner whose other wall is shared stops this wall's corner fill halfway across the gap, where
         // the neighbour's own fill takes over; two rooms never paint the same corner square
-        <Wall
+        <SameWall
           ends={[cornerFill(shared[(i - 1 + n) % n], room.walls[(i - 1 + n) % n].length, 'end', room.wallThickness),
             cornerFill(shared[(i + 1) % n], 0, 'start', room.wallThickness)]}
           key={i}
@@ -282,6 +282,9 @@ const SKIRT = { h: 0.08, t: 0.014 }
 const TRIM = '#fbfaf7' // skirting, door casings and window frames
 
 /** `inside`: which way the room is in the wall's own z (the wall's group turns x along the wall). */
+/** A wall redraws only when something about it changed: dragging one room leaves every other room's walls alone. */
+const SameWall = memo(Wall, (p, q) => JSON.stringify(p) === JSON.stringify(q))
+
 function Wall({ a, b, n, inside, room, mode, openings, shared, ends, plan, solid, under, label }: { a: Pt; b: Pt; n: Pt; inside: number; room: Room; mode: WallMode; openings: Opening[]; shared: Span[]; ends: [number, number]; plan: boolean; solid: boolean; under: number; label: string | null }) {
   const t = room.wallThickness
   const len = Math.hypot(b.x - a.x, b.z - a.z)

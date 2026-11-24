@@ -1,0 +1,8 @@
+.cookies { position: fixed; right: 16px; bottom: 16px; z-index: 200; display: flex; gap: 16px; align-items: center; width: min(420px, calc(100% - 32px)); /* a corner, clear of the planner's drawing bar */ padding: 14px 16px; border-radius: 14px; background: #15171b; color: #f3f4f6; font: 450 14px/1.5 'Urbanist', system-ui, sans-serif; box-shadow: 0 18px 48px -12px rgb(0 0 0 / 0.45); }
+.cookies p { margin: 0; flex: 1; }
+.cookies b { color: #fff; }
+.cookies a { color: #9cc3ff; text-decoration: underline; }
+.cookies button { flex: none; height: 40px; padding: 0 22px; border: 0; border-radius: 10px; background: #fff; color: #15171b; font: 700 15px 'Urbanist', system-ui, sans-serif; cursor: pointer; }
+.cookies button:active { transform: scale(0.97); }
+.cookies button:focus-visible, .cookies a:focus-visible { outline: 2px solid #9cc3ff; outline-offset: 2px; }
+@media (max-width: 560px) { .cookies { flex-direction: column; align-items: stretch; } }

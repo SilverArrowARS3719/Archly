@@ -5,6 +5,7 @@ import { account, ready } from './auth/account'
 import { syncCloud } from './persist'
 import './fonts.css'
 import './styles.css'
+import './cookies'
 
 const q = new URLSearchParams(location.search)
 const people = q.has('people') // the man and the woman on their own
