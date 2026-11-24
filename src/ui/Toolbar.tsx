@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { emptyProject, levelsOf } from '../model'
-import { downloadProject, flushCloud, pickProjectFile, saveNow } from '../persist'
+import { cloudState, downloadProject, flushCloud, pickProjectFile, saveNow, serialize } from '../persist'
 import { ask, toast } from './Dialog'
 import { DEMO, useStore, ViewName, WallMode } from '../store'
 import { PALETTES, paletteById } from '../themes'
@@ -25,6 +25,8 @@ export async function newPlan() {
   })
   if (!go) return
   const s = useStore.getState()
+  // a last copy on this device, in case "delete" was a slip after the tab is closed and Undo is gone
+  try { localStorage.setItem('room-planner:before-new', serialize(s.project)) } catch { /* storage full or blocked */ }
   s.replace(emptyProject())
   s.set({ level: 0 })
   startDrawing()
@@ -52,7 +54,7 @@ export function Toolbar({ saved }: { saved: boolean }) {
           }).catch((e) => toast(e.message))}><span className="wide">Open file</span><span className="narrow">Open</span></button>
           <button className="ghost" title="Save to your Archly account, so it is there on any device" onClick={() => saveNow(s.project).then((ok) => toast(ok ? 'Saved to your account' : 'Saved on this device. Your account will get it once you are back online.'))}>Save</button>
           <button className="ghost icon" title="Download a copy to this computer" aria-label="Download a copy" onClick={() => downloadProject(s.project)}><Icon d="M10 3v10m-4-4 4 4 4-4M4 16h12" /></button>
-          <span className={saved ? 'saved' : 'saved off'} role="status">{saved ? 'Saved' : 'Not saved'}</span>
+          <SaveState saved={saved} />
         </div>
       )}
       <div className="group group--center">
@@ -90,6 +92,16 @@ export function Toolbar({ saved }: { saved: boolean }) {
       </div>
     </header>
   )
+}
+
+/** Where your latest change is, in plain words: only here, on its way, or in your account. */
+function SaveState({ saved }: { saved: boolean }) {
+  const cloud = useSyncExternalStore(cloudState.subscribe, cloudState.get)
+  const [text, cls] = !saved ? ['Not saved', 'saved off']
+    : cloud === 'saving' ? ['Saving…', 'saved']
+    : cloud === 'offline' ? ['Saved on this device', 'saved off']
+    : cloud === 'saved' ? ['Saved to your account', 'saved'] : ['Saved', 'saved']
+  return <span className={cls} role="status" title={cloud === 'offline' ? 'Your account gets it once you are back online' : undefined}>{text}</span>
 }
 
 export const floorName = (k: number) => (k === 0 ? 'Ground' : `Floor ${k}`)

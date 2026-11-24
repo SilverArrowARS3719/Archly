@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { clampToRoom, copyFloorUp, eyePoint, fitsIn, freeSpot, levelBase, levelsOf, SLAB, stairT, inRoom, newRoom, PRESETS, roomBeside, roomMiddle, roomArea, roomFromCorners, sharedSpans, snapRoomOrigin, turnRoom, wallOpenings, wallPoints, worldCorners } from './model'
 import { corridorOutline, snapCorner, wallAt } from './draw'
 import { clearFraction, collide, furnitureBoxes, onStairs, wallSegments } from './walk'
-import { parseProject, serialize } from './persist'
+import { parseProject, serialize, writeAutosave } from './persist'
 import { defaultProject } from './model'
 
 const close = (a: { x: number; z: number }, b: { x: number; z: number }) => { expect(a.x).toBeCloseTo(b.x, 3); expect(a.z).toBeCloseTo(b.z, 3) }
@@ -341,5 +341,17 @@ describe('furniture between rooms, corridors and the door tool', () => {
     expect(w.t).toBeCloseTo(1.5)
     expect(wallAt([a, b], 0, { x: 2, z: 1.5 }, 0.1)).toBeNull() // the middle of a floor is no wall
     expect(wallAt([a, b], 1, { x: 1.5, z: -0.05 }, 0.1)).toBeNull() // another floor
+  })
+})
+describe('saving never keeps a plan it could not open again', () => {
+  it('refuses a name too long to load, and keeps the last good save', () => {
+    const mem = new Map<string, string>()
+    ;(globalThis as any).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) }
+    const good = defaultProject()
+    expect(writeAutosave(good)).toBe(true)
+    const saved = [...mem.values()][0]
+    expect(writeAutosave({ ...good, name: 'x'.repeat(121) })).toBe(false)
+    expect([...mem.values()][0]).toBe(saved)
+    expect(() => parseProject(saved)).not.toThrow()
   })
 })

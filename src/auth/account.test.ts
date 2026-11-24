@@ -17,7 +17,7 @@ describe('accounts', () => {
     await expect(account.signUp('not-an-email', pw, 30)).rejects.toThrow(/doesn’t look right/)
     await expect(account.signUp('a@example.com', 'password123', 30)).rejects.toThrow(/rule/)
     await expect(account.signUp('a@example.com', pw, 9)).rejects.toThrow(/13 or older/)
-    await expect(account.setPassword(pw)).rejects.toThrow(/rule/) // not logged in from a reset link
+    await expect(account.setPassword(pw)).rejects.toThrow(/reset email/) // not logged in from a reset link
   })
   it('only ever goes back to a page of this site', () => {
     expect(safeNext('app.html')).toBe('app.html')

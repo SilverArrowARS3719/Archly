@@ -140,14 +140,17 @@ export function drawClose() {
   const s = useStore.getState(), pts = s.drawing
   const corridor = s.drawKind === 'corridor'
   if (!pts || pts.length < (corridor ? 2 : 3)) return
+  if ((corridor ? pts.length * 2 : pts.length) > 64) return toast('A room can have up to 64 corners. Undo a few, or draw it as two rooms.')
   const outline = corridor ? corridorOutline(pts, s.corridorWidth) : pts
   const count = s.project.rooms.filter((r) => /^Corridor/.test(r.name) === corridor).length + 1
   const name = corridor ? `Corridor${count > 1 ? ' ' + count : ''}` : nextRoomName ?? `Room ${s.project.rooms.length + 1}`
   nextRoomName = null
   const room = { ...roomFromCorners(outline, name), ...(corridor ? { floorStyle: 'tile' as const } : {}), ...(s.level ? { level: s.level } : {}) }
   s.update((p) => { p.rooms.push(room) })
-  s.set({ drawing: null })
+  // straight on to its doors: the pen becomes the door tool, so the next click on a wall puts one in
+  s.set({ drawing: null, placing: 'door' })
   s.select({ kind: 'room', id: room.id })
+  toast(`${room.name} drawn. Now click one of its walls to put in a door.`)
 }
 
 /** Put down the next corner; landing on the first corner closes the room. */
@@ -163,7 +166,7 @@ export function drawPlace(p: Pt) {
 /** The next wall at an exact length (cm) and direction (radians in plan space, 0 = right, π/2 = down). */
 export function drawWall(cmLength: number, angle: number) {
   const pts = useStore.getState().drawing, last = pts?.[pts.length - 1]
-  if (!last || !(cmLength > 0)) return
+  if (!last || !(cmLength > 0) || cmLength > 20000) return // walls up to 200 m: a plan must stay openable
   drawPlace({ x: round(last.x + (Math.cos(angle) * cmLength) / 100), z: round(last.z + (Math.sin(angle) * cmLength) / 100) })
 }
 

@@ -23,7 +23,7 @@ export function Overlays() {
   const t = useSyncExternalStore(subscribe, () => note)
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (q && box.current && !box.current.open) box.current.showModal() }, [q])
-  useEffect(() => { if (!t) return; const id = setTimeout(() => { note = null; emit() }, 3200); return () => clearTimeout(id) }, [t])
+  useEffect(() => { if (!t) return; const id = setTimeout(() => { note = null; emit() }, Math.min(9000, 2500 + t.text.length * 45)) /* long enough to read */; return () => clearTimeout(id) }, [t])
   return (
     <>
       {q && (

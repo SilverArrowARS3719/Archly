@@ -96,8 +96,15 @@ function loadAutosaveText(key: string): string | null {
 
 export function loadAutosave(): Project {
   try {
-    const text = loadAutosaveText(userKey())
-    if (text) return parseProject(text)
+    const key = userKey()
+    const text = loadAutosaveText(key)
+    if (text) {
+      try { return parseProject(text) } catch (e) {
+        // keep the unreadable copy aside instead of letting the next save overwrite it
+        localStorage.setItem(key + ':unreadable', text)
+        throw e
+      }
+    }
   } catch {
     // storage blocked or autosave damaged: start fresh rather than crash
   }
@@ -106,6 +113,8 @@ export function loadAutosave(): Project {
 
 export function writeAutosave(project: Project): boolean {
   const text = serialize(project)
+  // never save what could not be opened again: a plan that fails its own checks would load as an empty one
+  try { parseProject(text) } catch { return false }
   pushSoon(text)
   try {
     localStorage.setItem(userKey(), text)
@@ -120,7 +129,14 @@ export function writeAutosave(project: Project): boolean {
 // This browser's copy saves at once; the account's follows 2 s after the last change.
 let pending: string | null = null
 let pushTimer: ReturnType<typeof setTimeout> | undefined
+/** Where the latest change is: 'saving' on its way, 'saved' in the account, 'offline' on this device only. */
+export type CloudState = 'idle' | 'saving' | 'saved' | 'offline'
+let cloud: CloudState = 'idle'
+const cloudSubs = new Set<() => void>()
+const setCloud = (c: CloudState) => { cloud = c; cloudSubs.forEach((f) => f()) }
+export const cloudState = { get: () => cloud, subscribe: (f: () => void) => { cloudSubs.add(f); return () => { cloudSubs.delete(f) } } }
 function pushSoon(text: string) {
+  if (account.session()) setCloud('saving')
   pending = text
   clearTimeout(pushTimer)
   pushTimer = setTimeout(() => void flushCloud(), 2000)
@@ -134,6 +150,7 @@ export async function flushCloud(): Promise<boolean> {
   if (!s || text === null) return !!s
   const { error } = await supabase.from('plans').upsert({ user_id: s.id, data: JSON.parse(text), updated_at: new Date().toISOString() })
   if (error) pending ??= text // offline: the next change tries again, and the next visit sends this browser's copy
+  setCloud(error ? 'offline' : pending ? 'saving' : 'saved')
   return !error
 }
 

@@ -18,8 +18,8 @@ const TOOLS: { id: Tool; label: string }[] = [
 /** Switch the plan's tool: draw a room or a corridor, or click walls to put doors or windows in. */
 export function pickTool(t: Tool) {
   const s = useStore.getState()
+  if (s.view.name !== 'plan') s.setView('plan') // walls are picked, and rooms drawn, on the 2D plan
   if (t === 'door' || t === 'window') return s.set({ drawing: null, placing: t })
-  if (s.view.name !== 'plan') s.setView('plan')
   s.select(null)
   s.set({ placing: null, drawKind: t, drawing: s.drawKind === t && s.drawing ? s.drawing : [], tab: 'room' })
 }
@@ -49,7 +49,7 @@ export function DrawBar() {
           <p className="drawbar__say" aria-live="polite">
             Click a wall to put a {placing === 'door' ? '90 cm door' : '120 cm window'} there. On a wall two rooms share, it opens into both.
           </p>
-          <div className="drawbar__row"><span className="drawbar__gap" /><button className="primary" onClick={done}>Done</button></div>
+          <div className="drawbar__row"><button onClick={() => pickTool('room')}>Draw another room</button><button onClick={() => pickTool('corridor')}>Draw a corridor</button><span className="drawbar__gap" /><button className="primary" onClick={done}>Done</button></div>
         </>
       ) : (
         <>
@@ -62,7 +62,7 @@ export function DrawBar() {
           <div className="drawbar__row">
             <label className="drawbar__len">
               <span>Wall</span>
-              <input type="number" inputMode="decimal" min={1} step={1} value={len} aria-label="Wall length in cm"
+              <input type="number" inputMode="decimal" min={1} max={20000} step={1} value={len} aria-label="Wall length in cm"
                 onChange={(e) => setLen(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') (e.target as HTMLInputElement).blur() }} />
               <em>cm</em>
             </label>

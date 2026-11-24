@@ -2,9 +2,10 @@ import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { DrawTool, PlaceTool, SnapGuides } from './DrawTool'
 import { Archie } from '../Archie'
 import { Walk } from './Walk'
-import { MOUSE, NeutralToneMapping, Object3D, OrthographicCamera as OrthoCam } from 'three'
+import { MOUSE, NeutralToneMapping, Object3D, OrthographicCamera as OrthoCam, Vector3 } from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, Environment, Grid, Lightformer, OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei'
+import { ContactShadows, Environment, Grid, Lightformer, OrbitControls, OrthographicCamera, PerformanceMonitor, PerspectiveCamera } from '@react-three/drei'
+import { toast } from '../ui/Dialog'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { bounds, eyePoint, levelBase, levelOf, levelsOf, Project, roomCenter } from '../model'
 import { useStore, viewRoom } from '../store'
@@ -40,9 +41,9 @@ export function Scene() {
       <span>Archie is setting up your rooms…</span>
     </div>
     <Canvas
-      shadows="soft"
+      shadows // standard soft-edged shadow maps: the "soft" (PCSS) kind samples every pixel dozens of times and was the main cause of lag
       frameloop={walk ? 'always' : 'demand'} // a walk animates every frame; the rest redraws only on change
-      dpr={walk ? [1, 1.5] : [1, 2]} // walking redraws every frame: a little fewer pixels keeps it smooth
+      dpr={walk ? [1, 1.25] : [1, 1.5]} // past 1.5× the extra pixels cost far more than they show; walking redraws every frame
       gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 1.05 }}
       // walking, every drag to look round ends in a "missed" click; it must not drop what you picked
       onPointerMissed={() => { if (!walk) useStore.getState().select(null) }}
@@ -101,12 +102,23 @@ export function Scene() {
         maxPolarAngle={Math.PI / 2 - 0.02}
         mouseButtons={{ LEFT: plan ? MOUSE.PAN : MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
       />}
+      {/* a computer that can't keep up gets the faster look by itself, once, and is told how to undo it */}
+      <PerformanceMonitor onDecline={slowDown} flipflops={1} />
       <CameraRig />
       <RedrawOnChange />
       {!ready && <FirstFrame onDone={() => setReady(true)} />}
     </Canvas>
     </>
   )
+}
+
+let slowed = false // once only: if you turn soft shadows back on, that is your call
+function slowDown() {
+  const s = useStore.getState()
+  if (slowed || s.quality !== 'high') return
+  slowed = true
+  s.set({ quality: 'fast' })
+  toast('Archly switched off soft shading to keep things smooth on this computer. The Soft shadows button turns it back on.')
 }
 
 /** Shadows do not move when the camera does: redraw the shadow maps only when the plan changes, the view
@@ -221,13 +233,42 @@ function CameraRig() {
   const lens = (fov: number) => {
     if ('fov' in camera && camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
   }
-  const place = (pos: number[], target: number[]) => {
+  // Moves glide (about half a second, easing out) instead of jumping, so you keep track of where you are. A camera
+  // that has just been made (plan ↔ 3D swap cameras) is placed at once; touching the view stops a glide.
+  const glide = useRef<{ from: Vector3[]; to: Vector3[]; zoom?: [number, number]; t0: number } | null>(null)
+  const placedCam = useRef<object | null>(null)
+  const place = (pos: number[], target: number[], zoomTo?: number) => {
     if (!controls) return
-    camera.position.set(pos[0], pos[1], pos[2])
-    controls.target.set(target[0], target[1], target[2])
-    controls.update()
+    const to = [new Vector3(pos[0], pos[1], pos[2]), new Vector3(target[0], target[1], target[2])]
+    const fresh = placedCam.current !== camera || matchMedia('(prefers-reduced-motion: reduce)').matches
+    placedCam.current = camera
+    const ortho = camera instanceof OrthoCam
+    if (fresh) {
+      camera.position.copy(to[0]); controls.target.copy(to[1])
+      if (ortho && zoomTo) { camera.zoom = zoomTo; camera.updateProjectionMatrix() }
+      glide.current = null
+      controls.update(); invalidate()
+      return
+    }
+    glide.current = { from: [camera.position.clone(), controls.target.clone()], to, zoom: ortho && zoomTo ? [camera.zoom, zoomTo] : undefined, t0: performance.now() }
     invalidate()
   }
+  useEffect(() => {
+    if (!controls) return
+    const stop = () => { glide.current = null }
+    ;(controls as any).addEventListener('start', stop)
+    return () => (controls as any).removeEventListener('start', stop)
+  }, [controls])
+  useFrame(() => {
+    const g = glide.current
+    if (!g || !controls) return
+    const k = Math.min(1, (performance.now() - g.t0) / 520), e = 1 - (1 - k) ** 3
+    camera.position.lerpVectors(g.from[0], g.to[0], e)
+    controls.target.lerpVectors(g.from[1], g.to[1], e)
+    if (g.zoom && camera instanceof OrthoCam) { camera.zoom = g.zoom[0] + (g.zoom[1] - g.zoom[0]) * e; camera.updateProjectionMatrix() }
+    controls.update()
+    if (k < 1) invalidate(); else glide.current = null
+  })
 
   useEffect(() => {
     if (!controls) return
@@ -237,9 +278,7 @@ function CameraRig() {
     const span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ, 2)
     if (view.name === 'plan' && camera instanceof OrthoCam) {
       // fit the whole plan with a margin; zoom = screen pixels per meter
-      camera.zoom = 0.75 * Math.min(size.width / (b.maxX - b.minX + 1), size.height / (b.maxZ - b.minZ + 1))
-      camera.updateProjectionMatrix()
-      place([cx, 40, cz + 0.001], [cx, 0, cz])
+      place([cx, 40, cz + 0.001], [cx, 0, cz], 0.75 * Math.min(size.width / (b.maxX - b.minX + 1), size.height / (b.maxZ - b.minZ + 1)))
     } else if (view.name === 'eye' && p.rooms[0]) {
       // stand at a clear spot by a wall of the room you are working on, at eye height, looking at its middle
       const r = viewRoom(p) ?? p.rooms.find((x) => levelOf(x) === useStore.getState().level) ?? p.rooms[0]

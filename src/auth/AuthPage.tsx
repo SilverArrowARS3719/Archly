@@ -35,7 +35,11 @@ export function AuthPage() {
   const isNew = mode === 'signup'
 
   // already in: straight on, unless the reset link brought you here to choose a new password
-  useEffect(() => { void ready.then(() => { if (account.session()) RESET ? setStep('newpw') : location.replace(NEXT) }) }, [])
+  useEffect(() => {
+    const stop = account.onRecovery(() => setStep('newpw'))
+    void ready.then(() => { if (account.isRecovery()) setStep('newpw'); else if (account.session() && !RESET) location.replace(NEXT) })
+    return stop
+  }, [])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t) }, [toast])
   useEffect(() => { setError(''); setRevealed(false) }, [mode, step])
 

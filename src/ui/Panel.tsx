@@ -194,13 +194,13 @@ function ItemInspector({ item }: { item: Item }) {
         </div>
       )}
       <div className="head">
-        <input className="title" value={item.name} onChange={(e) => ei((i) => { i.name = e.target.value })} aria-label="Name" />
+        <input className="title" maxLength={120} value={item.name} onChange={(e) => ei((i) => { i.name = e.target.value })} aria-label="Name" />
         <button className="icon" title="Close (Esc)" onClick={() => useStore.getState().select(null)}>×</button>
       </div>
       <div className="cols3">
-        <Num label="Width" min={1} value={item.size.w} onChange={(v) => resize((i) => { i.size.w = v })} />
-        <Num label="Depth" min={1} value={item.size.d} onChange={(v) => resize((i) => { i.size.d = v })} />
-        <Num label="Height" min={1} value={item.size.h} onChange={(v) => ei((i) => { i.size.h = v })} />
+        <Num label="Width" min={1} max={5000} value={item.size.w} onChange={(v) => resize((i) => { i.size.w = v })} />
+        <Num label="Depth" min={1} max={5000} value={item.size.d} onChange={(v) => resize((i) => { i.size.d = v })} />
+        <Num label="Height" min={1} max={2000} value={item.size.h} onChange={(v) => ei((i) => { i.size.h = v })} />
       </div>
       {item.kind === 'ltable' && item.shape && (
         <>
@@ -215,9 +215,9 @@ function ItemInspector({ item }: { item: Item }) {
         </>
       )}
       <div className="cols3">
-        <Num label="X" value={item.pos.x} onChange={(v) => ei((i) => { i.pos.x = v })} />
-        <Num label="Z" value={item.pos.z} onChange={(v) => ei((i) => { i.pos.z = v })} />
-        <Num label="Turn" scale={180 / Math.PI} unit="°" value={item.rotY} onChange={(v) => ei((i) => { i.rotY = v })} />
+        <Num label="X" min={-100000} max={100000} value={item.pos.x} onChange={(v) => ei((i) => { i.pos.x = v })} />
+        <Num label="Z" min={-100000} max={100000} value={item.pos.z} onChange={(v) => ei((i) => { i.pos.z = v })} />
+        <Num label="Turn" scale={180 / Math.PI} unit="°" min={-360} max={360} value={item.rotY} onChange={(v) => ei((i) => { i.rotY = v })} />
       </div>
       {/* anything can hang on a wall: wall cabinets, shelves, a mirror, a TV */}
       <Num label="Off the floor" min={0} max={1000} value={item.elevation ?? 0} onChange={(v) => ei((i) => { if (v > 0) i.elevation = v; else delete i.elevation })} />
@@ -249,9 +249,9 @@ function LightInspector({ light }: { light: Light }) {
         <button className="icon" title="Close (Esc)" onClick={() => useStore.getState().select(null)}>×</button>
       </div>
       <div className="cols3">
-        <Num label="X" value={light.pos.x} onChange={(v) => el((l) => { l.pos.x = v })} />
-        <Num label="Z" value={light.pos.z} onChange={(v) => el((l) => { l.pos.z = v })} />
-        <Num label="Height" min={10} value={light.pos.y} onChange={(v) => el((l) => { l.pos.y = v })} />
+        <Num label="X" min={-100000} max={100000} value={light.pos.x} onChange={(v) => el((l) => { l.pos.x = v })} />
+        <Num label="Z" min={-100000} max={100000} value={light.pos.z} onChange={(v) => el((l) => { l.pos.z = v })} />
+        <Num label="Height" min={10} max={2000} value={light.pos.y} onChange={(v) => el((l) => { l.pos.y = v })} />
       </div>
       <Slider label="Brightness" min={0} max={30} step={0.5} value={light.intensity} onChange={(v) => el((l) => { l.intensity = v })} />
       <Swatches label="Light color" value={light.color} colors={LIGHT_COLORS} onChange={(v) => el((l) => { l.color = v })} />

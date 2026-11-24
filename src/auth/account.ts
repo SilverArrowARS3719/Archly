@@ -34,10 +34,12 @@ function plain(e: SbError): AuthError {
 }
 
 let current: Session | null = null
-supabase.auth.onAuthStateChange((_e, s) => { current = toSession(s?.user) })
+// true only after opening the link in a password-reset email: setting a new password needs that, not just a login
+let recovering = false
+const onRecover = new Set<() => void>()
+supabase.auth.onAuthStateChange((e, s) => { current = toSession(s?.user); if (e === 'PASSWORD_RECOVERY') { recovering = true; onRecover.forEach((f) => f()) } })
 /** Resolves once the saved login (if any) has been read and refreshed. Await it before `session()`. */
 export const ready: Promise<void> = supabase.auth.getSession().then(({ data }) => { current = toSession(data.session?.user) }, () => {})
-
 const back = (q: string) => `${location.origin}/login.html${q}`
 
 export const account = {
@@ -65,11 +67,16 @@ export const account = {
   },
   /** Sets a new password while logged in from a reset link. */
   async setPassword(password: string) {
-    if (!current || !passes(password, current.email)) throw new AuthError('That password doesn’t meet every rule yet.')
+    if (!current || !recovering) throw new AuthError('Open the link in your reset email first.')
+    if (!passes(password, current.email)) throw new AuthError('That password doesn’t meet every rule yet.')
     const { error } = await supabase.auth.updateUser({ password })
     if (error) throw plain(error)
   },
   session: (): Session | null => current,
+  /** Back from a reset email, logged in by its link: the one time the new-password step shows. */
+  isRecovery: () => recovering,
+  /** Calls back when a reset link logs you in (it can arrive just after the page has read the login). */
+  onRecovery: (f: () => void) => { onRecover.add(f); return () => { onRecover.delete(f) } },
   async signOut() { await supabase.auth.signOut(); current = null },
 }
 

@@ -150,7 +150,7 @@ function RoomEditor({ room, canDelete }: { room: Room; canDelete: boolean }) {
     <>
       <section className="roomed">
         <div className="roomed__title">
-          <input className="title" value={room.name} onChange={(e) => er((r) => { r.name = e.target.value })} aria-label="Room name" />
+          <input className="title" maxLength={120} value={room.name} onChange={(e) => er((r) => { r.name = e.target.value })} aria-label="Room name" />
           <span className="roomed__area">{roomArea(room).toFixed(1)} m²</span>
         </div>
         <div className="roomed__actions">
@@ -176,7 +176,7 @@ function RoomEditor({ room, canDelete }: { room: Room; canDelete: boolean }) {
           {room.walls.map((w, i) => (
             <div key={i} className={'wallrow' + (hover === i ? ' on' : '')} onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)}>
               <span className="wallrow__n">{i + 1}</span>
-              <Num label="" value={w.length} min={1} onChange={(v) => er((r) => { r.walls[i].length = v })} />
+              <Num label="" value={w.length} min={1} max={20000} onChange={(v) => er((r) => { r.walls[i].length = v })} />
               <Num label="" value={w.turn} scale={1} unit="°" min={-180} max={180} onChange={(v) => er((r) => { r.walls[i].turn = v })} />
               <button className="icon" title={`Add a room on the other side of wall ${i + 1}`} aria-label={`Add a room beside wall ${i + 1}`} onClick={() => {
                 const s = useStore.getState(), next = { ...roomBeside(room, i, 3, `Room ${s.project.rooms.length + 1}`), ...(room.level ? { level: room.level } : {}) }
@@ -223,7 +223,7 @@ function RoomEditor({ room, canDelete }: { room: Room; canDelete: boolean }) {
       <section>
         <h3>Size</h3>
         <div className="cols2">
-          <Num label="Ceiling height" min={50} value={room.height} onChange={(v) => er((r) => { r.height = v })} />
+          <Num label="Ceiling height" min={50} max={2000} value={room.height} onChange={(v) => er((r) => { r.height = v })} />
           <Num label="Wall thickness" min={1} max={100} value={room.wallThickness} onChange={(v) => er((r) => { r.wallThickness = v })} />
         </div>
       </section>
@@ -242,8 +242,8 @@ function RoomEditor({ room, canDelete }: { room: Room; canDelete: boolean }) {
         <h3>Placement</h3>
         <p className="hint">On the 2D plan, drag the room. It lines up with the rooms around it; hold Alt for no snapping.</p>
         <div className="cols3">
-          <Num label="X" value={room.origin.x} onChange={(v) => er((r) => { r.origin.x = v })} />
-          <Num label="Z" value={room.origin.z} onChange={(v) => er((r) => { r.origin.z = v })} />
+          <Num label="X" min={-100000} max={100000} value={room.origin.x} onChange={(v) => er((r) => { r.origin.x = v })} />
+          <Num label="Z" min={-100000} max={100000} value={room.origin.z} onChange={(v) => er((r) => { r.origin.z = v })} />
           <Num label="Facing" scale={1} unit="°" min={-180} max={180} value={room.heading ?? 0} onChange={(v) => er((r) => { r.heading = v })} />
         </div>
       </section>
@@ -265,10 +265,10 @@ function OpeningCard({ room, op, hover, fresh }: { room: Room; op: Opening; hove
         <button className="icon push" title="Remove" aria-label={`Remove this ${op.kind}`} onClick={() => edit((p) => p.rooms, room.id, (r) => { r.openings = r.openings.filter((x) => x.id !== op.id) })}>×</button>
       </div>
       <div className={op.kind === 'window' ? 'cols2' : 'cols3'}>
-        <Num label="From corner" min={0} value={op.offset} onChange={(v) => eo((x) => { x.offset = v })} />
-        <Num label="Width" min={1} value={op.width} onChange={(v) => eo((x) => { x.width = v })} />
-        <Num label="Height" min={1} value={op.height} onChange={(v) => eo((x) => { x.height = v })} />
-        {op.kind === 'window' && <Num label="Above floor" min={0} value={op.sill} onChange={(v) => eo((x) => { x.sill = v })} />}
+        <Num label="From corner" min={0} max={20000} value={op.offset} onChange={(v) => eo((x) => { x.offset = v })} />
+        <Num label="Width" min={5} max={5000} value={op.width} onChange={(v) => eo((x) => { x.width = v })} />
+        <Num label="Height" min={5} max={2000} value={op.height} onChange={(v) => eo((x) => { x.height = v })} />
+        {op.kind === 'window' && <Num label="Above floor" min={0} max={2000} value={op.sill} onChange={(v) => eo((x) => { x.sill = v })} />}
       </div>
       {op.kind === 'door' && (
         <div className="hinge">

@@ -40,7 +40,7 @@ export function Text({ label, value, onChange }: { label: string; value: string;
   return (
     <label className="field">
       {label && <span>{label}</span>}
-      <div className="inp"><input type="text" value={value} onChange={(e) => onChange(e.target.value)} /></div>
+      <div className="inp"><input type="text" value={value} maxLength={120} onChange={(e) => onChange(e.target.value)} /></div>
     </label>
   )
 }

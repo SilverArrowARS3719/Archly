@@ -89,14 +89,16 @@ let lastWorking: string | null = null // remembered across the walk, which clear
 /** The room a view change should open in: the one you were working on when you switched, if any. */
 export const viewRoom = (p: Project) => p.rooms.find((r) => r.id === lastWorking)
 
+const startProject = demo ?? loadAutosave()
+
 export const useStore = create<State>((set, get) => ({
-  project: demo ?? loadAutosave(),
+  project: startProject,
   selected: START_SELECT ? { kind: 'item', id: START_SELECT.id } : null,
   group: [],
   level: 0,
   past: [],
   future: [],
-  view: { name: START_VIEW, n: 0 },
+  view: { name: DEMO || startProject.rooms.length ? START_VIEW : 'plan', n: 0 }, // an empty plan opens where you draw
   focus: null,
   showLabels: true,
   wallMode: START_WALLS,

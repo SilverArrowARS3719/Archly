@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { writeAutosave } from './persist'
+import { saveNow, writeAutosave } from './persist'
 import { actions, DEMO, useStore } from './store'
 import { appTokens, derive, paletteById, THEME_KEY } from './themes'
 import { Scene } from './scene/Scene'
@@ -8,8 +8,8 @@ import { Toolbar } from './ui/Toolbar'
 import { Segmented } from './ui/fields'
 import { walkKey } from './scene/Walk'
 import { DrawBar } from './ui/DrawBar'
-import { Overlays } from './ui/Dialog'
-import { EmptyFloor, Tips, Welcome } from './ui/Welcome'
+import { Overlays, toast } from './ui/Dialog'
+import { EmptyFloor, Guide, Tips, Welcome } from './ui/Welcome'
 
 /** Walk mode's own bar: who walks, which view, the keys, and the way out. */
 function WalkBar() {
@@ -64,7 +64,7 @@ export function App() {
     const unsub = useStore.subscribe((s, prev) => {
       if (s.project === prev.project) return
       clearTimeout(timer)
-      timer = setTimeout(() => setSaved(writeAutosave(s.project)), 500)
+      timer = setTimeout(() => { const ok = writeAutosave(s.project); setSaved(ok); if (!ok) toast('That last change could not be saved. Undo it, or download a copy of your plan.') }, 500)
     })
     const flush = () => writeAutosave(useStore.getState().project)
     window.addEventListener('beforeunload', flush)
@@ -90,6 +90,7 @@ export function App() {
       if (ctrl && key === 'z') { e.preventDefault(); e.shiftKey ? s.redo() : s.undo() }
       else if (ctrl && key === 'y') { e.preventDefault(); s.redo() }
       else if (ctrl && key === 'd') { e.preventDefault(); actions.duplicate() }
+      else if (ctrl && key === 's') { e.preventDefault(); if (!DEMO) void saveNow(s.project).then((ok) => toast(ok ? 'Saved to your account' : 'Saved on this device. Your account will get it once you are back online.')) }
       else if (key === 'escape') s.select(null)
       else if (!s.selected) return
       else if (key === 'delete' || key === 'backspace') actions.remove()
@@ -114,6 +115,7 @@ export function App() {
           <Scene />
           <EmptyFloor />
           <Tips />
+          <Guide />
           {view !== 'walk' && (
             <div className="zoombar" role="group" aria-label="Zoom">
               <button aria-label="Zoom in" title="Zoom in" onClick={() => useStore.getState().set({ zoom: { dir: 1, n: Date.now() } })}>+</button>
