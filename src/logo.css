@@ -1,0 +1,7 @@
+/* The Archly arch, drawn as a mask so it takes the colour of the text around it: dark on a light page, light on a
+   dark one, and always as readable as the words beside it. Use: <span class="logo-mark" aria-hidden="true"></span> */
+.logo-mark {
+  display: inline-block; flex: none; width: 1.15em; height: 1.05em; background: currentColor; vertical-align: -0.12em;
+  -webkit-mask: var(--arch) center / contain no-repeat; mask: var(--arch) center / contain no-repeat;
+  --arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 212 194'%3E%3Cpath d='M0 194 48.6 41.6A60 60 0 0 1 163.4 41.6L212 194H156L143.2 134A38 38 0 0 0 68.8 134L56 194Z'/%3E%3C/svg%3E");
+}

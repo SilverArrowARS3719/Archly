@@ -60,9 +60,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, .wheel:focus-visible
 .badge { position: absolute; z-index: 4; left: 50%; top: -30px; translate: -50% 0; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: #fff;
   box-shadow: 0 0 0 5px rgb(255 255 255 / 0.55), 0 10px 22px -8px rgb(var(--sky-shade) / 0.6); text-decoration: none; transition: transform 200ms var(--ease); }
 .badge:active { transform: scale(0.96); }
-.badge__dots { display: inline-flex; gap: 4px; }
-.badge__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
-.badge__dots i:last-child { background: var(--accent); }
+.badge .logo-mark { font-size: 24px; color: var(--ink); vertical-align: 0; }
 
 /* `backwards`, not `both`: a finished animation that still holds its values keeps its own layer, and the
    password could no longer rise above the privacy glass */

@@ -42,9 +42,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .toolbar button.ghost { background: var(--bar-btn); border-color: transparent; color: var(--bar-ink); }
 @media (hover: hover) and (pointer: fine) { .toolbar button.ghost:hover:not(:disabled) { background: var(--bar-btn-hover); border-color: transparent; } }
 .brand { display: flex; align-items: center; gap: 9px; font: 600 17px/1 'Urbanist', sans-serif; letter-spacing: -0.02em; color: var(--bar-ink); text-decoration: none; }
-.brand__mark { display: inline-flex; gap: 3px; }
-.brand__mark i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.brand__mark i:last-child { background: var(--spice); }
+.brand .logo-mark { font-size: 21px; }
 .saved { font-size: 12.5px; color: var(--bar-muted); padding-left: 4px; }
 .saved::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2fa36b; margin-right: 6px; vertical-align: 1px; }
 .saved.off { color: var(--danger); font-weight: 600; }
@@ -288,7 +286,7 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px 10px; scrollbar-width: none; }
   .toolbar::-webkit-scrollbar { display: none; }
   .toolbar .group, .toolbar .group--center { flex-shrink: 0; order: 0; width: auto; flex-wrap: nowrap; }
-  .toolbar .brand { font-size: 0; gap: 0; } /* the three dots stay as the logo */
+  .toolbar .brand { font-size: 0; gap: 0; } /* the arch stays as the logo */
   .hintbar { display: none; }
   .picker__pop { position: fixed; left: 8px; right: 8px; top: 56px; width: auto; }
   /* the arrows take the foot of the view; the bar spans the top, so it is not squeezed into half the width */

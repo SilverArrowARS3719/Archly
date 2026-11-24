@@ -1,6 +1,7 @@
 // The home page's colour combos: fills the Colours menu, applies the chosen combo to the page and keeps it
 // for the planner (same storage key), so both pages wear the same colours.
 import './fonts.css'
+import './logo.css'
 import './cookies'
 import { account, ready } from './auth/account'
 import { derive, landingTokens, paletteById, PALETTES, savedPaletteId, savePaletteId, THEME_KEY, VARS_KEY } from './themes'

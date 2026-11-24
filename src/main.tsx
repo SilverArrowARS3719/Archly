@@ -4,6 +4,7 @@ import { PeoplePreview } from './scene/PeoplePreview'
 import { account, ready } from './auth/account'
 import { syncCloud } from './persist'
 import './fonts.css'
+import './logo.css'
 import './styles.css'
 import './cookies'
 

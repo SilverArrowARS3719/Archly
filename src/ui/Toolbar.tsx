@@ -35,7 +35,7 @@ export function Toolbar({ saved }: { saved: boolean }) {
   return (
     <header className="toolbar">
       <a className="brand" href="./" title="Back to the home page">
-        <span className="brand__mark" aria-hidden="true"><i /><i /><i /></span>
+        <span className="logo-mark" aria-hidden="true" />
         Archly
       </a>
       {/* the demo is a look around, not a way past the login: nothing in it opens, saves or keeps */}

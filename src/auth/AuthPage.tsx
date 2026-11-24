@@ -101,7 +101,7 @@ export function AuthPage() {
       <main className="auth__stage">
         <div className={'card' + (revealed ? ' is-private' : '')} ref={card}>
           <Mascot away={revealed} />
-          <a className="badge" href="./" aria-label="Archly home"><span className="badge__dots"><i /><i /><i /></span></a>
+          <a className="badge" href="./" aria-label="Archly home"><span className="logo-mark" aria-hidden="true" /></a>
 
           <form className="card__body" onSubmit={submit} noValidate key={step + mode}>
             {step !== 'form' && step !== 'newpw' && (
