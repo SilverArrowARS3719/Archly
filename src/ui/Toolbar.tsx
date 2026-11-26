@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { emptyProject, levelsOf } from '../model'
 import { cloudState, downloadProject, flushCloud, pickProjectFile, saveNow, serialize } from '../persist'
 import { ask, toast } from './Dialog'
+import { HelpMenu } from './Tour'
 import { DEMO, useStore, ViewName, WallMode } from '../store'
 import { PALETTES, paletteById } from '../themes'
 import { Segmented } from './fields'
@@ -88,6 +89,7 @@ export function Toolbar({ saved }: { saved: boolean }) {
           <Icon d="M10 3a7 7 0 1 0 0 14zM10 3a7 7 0 0 1 0 14" /> <span>Soft shadows</span>
         </button>
         <PalettePicker />
+        {!DEMO && <HelpMenu />}
         <AccountButton />
       </div>
     </header>

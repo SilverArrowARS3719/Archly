@@ -502,3 +502,60 @@ dialog.ask p { margin: 0 0 18px; color: var(--muted); }
 @keyframes tick-pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @media (max-width: 760px) { .guide { top: auto; bottom: 64px; } }
 @media (prefers-reduced-motion: reduce) { .guide__steps li.is-done .guide__tick { animation: none; } }
+
+/* ---------- calm and clear: solid bars instead of see-through glass (text never sits on a busy 3D view), and
+   motion that only fades, never bounces, pops or slides far ---------- */
+:root { --material-dark: rgb(20 22 26 / 0.97); }
+.toolbar { background: var(--bar); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hintbar, .actionbar, .walkbar, .drawbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.zoombar { background: var(--field); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.label, .roomtag { background: #fff; color: #0d0e10; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hintbar { color: #fff; }
+.drawbar__say, .drawbar__len em, .walkbar .segmented button { color: #fff; }
+.drawbar__say { font-size: 13.5px; }
+button:active:not(:disabled) { transform: scale(0.985); }
+@keyframes page-in { from { opacity: 0; } }
+@keyframes bar-in { from { opacity: 0; } }
+@keyframes pick-in { from { opacity: 0; } }
+@keyframes ask-in { from { opacity: 0; } }
+@keyframes tip-in { from { opacity: 0; } }
+@keyframes tick-pop { from { opacity: 0.4; } }
+.loading__archie { animation-duration: 1800ms; }
+@keyframes archie-hop { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.tip, dialog.ask[open] { animation-duration: 420ms; animation-timing-function: ease; }
+.note { transition: opacity 360ms ease, transform 360ms ease; }
+
+/* the review card shares the tip's place and look */
+.review { top: auto; bottom: 64px; }
+.stars { display: flex; gap: 2px; margin: 2px 0 8px; }
+.stars button { width: 34px; height: 34px; padding: 0; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--line); }
+.stars button.on { color: #e0a100; }
+.review textarea { width: 100%; margin-bottom: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; resize: vertical; }
+.review__row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.review__row .primary { height: 34px; padding: 0 16px; }
+
+/* the tour: the planner dimmed, one part lit, Archie's note beside it */
+.tour { position: fixed; inset: 0; z-index: 400; }
+.tour__hole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9), 0 0 0 9999px rgb(8 10 14 / 0.66); transition: left 420ms ease, top 420ms ease, width 420ms ease, height 420ms ease; pointer-events: none; }
+.tour__hole.is-none { left: 50%; top: 50%; width: 0; height: 0; box-shadow: 0 0 0 9999px rgb(8 10 14 / 0.66); }
+.tour__pop { position: fixed; padding: 16px 18px 14px; border-radius: 16px; background: #fff; color: #0d0e10; box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.5); animation: tour-in 360ms ease; transition: left 420ms ease, top 420ms ease; }
+.tour__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.tour__archie { width: 46px; height: auto; }
+.tour__count { font-size: 12.5px; font-weight: 650; color: #3a3f47; }
+.tour__pop h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
+.tour__pop p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.55; color: #22262c; }
+.tour__row { display: flex; align-items: center; gap: 8px; }
+.tour__gap { flex: 1; }
+.tour__row button { height: 38px; padding: 0 16px; color: #0d0e10; background: #f1f2f4; border-color: #d5d8dd; }
+.tour__row button.primary { background: #0b57d0; border-color: #0b57d0; color: #fff; }
+.tour__skip { padding: 0 !important; border: 0 !important; background: none !important; color: #3a3f47 !important; text-decoration: underline; }
+@keyframes tour-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tour__hole, .tour__pop { transition: none; animation: none; } }
+
+/* the help menu under the ? button */
+.toolbar .help { font-weight: 800; font-size: 15px; min-width: 34px; }
+.helpmenu { width: 280px; right: 0; left: auto; padding: 6px; }
+.helpmenu > * { display: grid; gap: 1px; width: 100%; padding: 9px 10px; border: 0; border-radius: 9px; background: none; color: var(--text); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
+.helpmenu > *:hover { background: var(--hover); }
+.helpmenu b { font-weight: 650; }
+.helpmenu span { font-size: 12.5px; color: var(--muted); }

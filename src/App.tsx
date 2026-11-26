@@ -9,7 +9,8 @@ import { Segmented } from './ui/fields'
 import { walkKey } from './scene/Walk'
 import { DrawBar } from './ui/DrawBar'
 import { Overlays, toast } from './ui/Dialog'
-import { EmptyFloor, Guide, Tips, Welcome } from './ui/Welcome'
+import { EmptyFloor, Guide, Review, Tips } from './ui/Welcome'
+import { Tour } from './ui/Tour'
 
 /** Walk mode's own bar: who walks, which view, the keys, and the way out. */
 function WalkBar() {
@@ -116,6 +117,7 @@ export function App() {
           <EmptyFloor />
           <Tips />
           <Guide />
+          <Review />
           {view !== 'walk' && (
             <div className="zoombar" role="group" aria-label="Zoom">
               <button aria-label="Zoom in" title="Zoom in" onClick={() => useStore.getState().set({ zoom: { dir: 1, n: Date.now() } })}>+</button>
@@ -137,7 +139,7 @@ export function App() {
         </div>
         <Panel />
       </main>
-      <Welcome />
+      <Tour />
       <Overlays />
     </div>
   )

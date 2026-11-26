@@ -35,11 +35,25 @@ function plain(e: SbError): AuthError {
 
 let current: Session | null = null
 // true only after opening the link in a password-reset email: setting a new password needs that, not just a login
-let recovering = false
+// The flag lives 15 minutes in this tab's session storage, because the reset link may land on any page (Supabase
+// sends it to the site's address when the exact page isn't on its allow list): that page hands over to the login card.
+const RECOVERY = 'archly:recovery', RECOVERY_MS = 15 * 60_000
+const recoveryAt = () => { try { return Number(sessionStorage.getItem(RECOVERY) ?? 0) } catch { return 0 } }
+let recovering = typeof sessionStorage !== 'undefined' && Date.now() - recoveryAt() < RECOVERY_MS
 const onRecover = new Set<() => void>()
-supabase.auth.onAuthStateChange((e, s) => { current = toSession(s?.user); if (e === 'PASSWORD_RECOVERY') { recovering = true; onRecover.forEach((f) => f()) } })
+const onLoginPage = () => typeof location !== 'undefined' && location.pathname.endsWith('login.html')
+supabase.auth.onAuthStateChange((e, s) => {
+  current = toSession(s?.user)
+  if (e !== 'PASSWORD_RECOVERY') return
+  recovering = true
+  try { sessionStorage.setItem(RECOVERY, String(Date.now())) } catch { /* the step still shows on this page */ }
+  if (!onLoginPage()) location.replace('login.html?reset=1') // landed on the home page or the planner: on to the new-password step
+  onRecover.forEach((f) => f())
+})
+const endRecovery = () => { recovering = false; try { sessionStorage.removeItem(RECOVERY) } catch { /* nothing kept */ } }
 /** Resolves once the saved login (if any) has been read and refreshed. Await it before `session()`. */
 export const ready: Promise<void> = supabase.auth.getSession().then(({ data }) => { current = toSession(data.session?.user) }, () => {})
+
 const back = (q: string) => `${location.origin}/login.html${q}`
 
 export const account = {
@@ -71,13 +85,14 @@ export const account = {
     if (!passes(password, current.email)) throw new AuthError('That password doesn’t meet every rule yet.')
     const { error } = await supabase.auth.updateUser({ password })
     if (error) throw plain(error)
+    endRecovery()
   },
   session: (): Session | null => current,
   /** Back from a reset email, logged in by its link: the one time the new-password step shows. */
   isRecovery: () => recovering,
   /** Calls back when a reset link logs you in (it can arrive just after the page has read the login). */
   onRecovery: (f: () => void) => { onRecover.add(f); return () => { onRecover.delete(f) } },
-  async signOut() { await supabase.auth.signOut(); current = null },
+  async signOut() { await supabase.auth.signOut(); current = null; endRecovery() },
 }
 
 /** Where to go after logging in: only a page of this site, never an address someone put in the link. */

@@ -17,3 +17,18 @@ create policy "own plan: read" on public.plans for select to authenticated using
 create policy "own plan: add" on public.plans for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "own plan: change" on public.plans for update to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Reviews Archie asks for now and then. Anyone logged in can add their own; nobody can read, change or delete
+-- them through the app (read them in the Supabase dashboard).
+create table if not exists public.feedback (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  rating smallint not null check (rating between 1 and 5),
+  comment text check (char_length(comment) <= 1000),
+  created_at timestamptz not null default now()
+);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon;
+grant insert (rating, comment) on public.feedback to authenticated;
+drop policy if exists "own feedback: add" on public.feedback;
+create policy "own feedback: add" on public.feedback for insert to authenticated with check ((select auth.uid()) = user_id);

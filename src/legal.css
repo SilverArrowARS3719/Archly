@@ -16,3 +16,12 @@ table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15.5p
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { font-weight: 700; }
 .legal__top > a { font-size: 22px; letter-spacing: -0.02em; }
+.archiepage__hero { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: center; margin-bottom: 12px; }
+.archiepage__figure { padding: 18px; border: 0; border-radius: 24px; background: #eef3fb; cursor: pointer; }
+.archiepage__figure svg { width: 100%; height: auto; display: block; }
+.archiepage__facts { display: grid; gap: 12px; margin: 0; }
+.archiepage__facts div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.archiepage__facts dt { font-weight: 700; margin-bottom: 4px; }
+.archiepage__facts dd { margin: 0; }
+.archiepage__jobs li, .archiepage__says li { margin-bottom: 8px; }
+@media (max-width: 600px) { .archiepage__hero { grid-template-columns: 1fr; } .archiepage__figure { max-width: 220px; } }

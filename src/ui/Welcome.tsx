@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Archie } from '../Archie'
-import { account } from '../auth/account'
+import { account, supabase } from '../auth/account'
 import { levelOf } from '../model'
 import { DEMO, useStore } from '../store'
-import { nameNextRoom } from '../scene/DrawTool'
+import { touredKey } from './Tour'
 import { pickTool } from './DrawBar'
 import { cloudState, saveNow } from '../persist'
 import { toast } from './Dialog'
@@ -12,84 +12,6 @@ const store = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private window: asked again next visit */ } },
 }
-const welcomedKey = () => `archly:welcomed:${account.session()?.id ?? 'local'}`
-
-// ---------- the welcome steps, the first time an account opens the planner ----------
-
-type Step = { say: string; ask?: string; key?: 'plan' | 'room' | 'sizes'; options?: string[] }
-const STEPS: Step[] = [
-  { say: 'Hi, I’m Archie! I’ll help you plan your home, room by room, to the centimetre.' },
-  { say: 'First things first.', ask: 'What are you planning?', key: 'plan', options: ['A whole home', 'One room', 'A renovation', 'Just looking around'] },
-  { say: 'Nice. Let’s start small.', ask: 'Which room do you want to draw first?', key: 'room', options: ['Living room', 'Bedroom', 'Kitchen', 'Bathroom', 'Home office', 'Something else'] },
-  { say: 'Good to know.', ask: 'Do you know your room sizes?', key: 'sizes', options: ['Yes, I measured them', 'Roughly', 'Not yet'] },
-  { say: 'Here’s how it works.' },
-]
-const HOW = [
-  ['Click each corner', 'Click where the corners of the room are. Click the first one again to close it.'],
-  ['Type exact walls', 'Type a length, like 350, and press Enter for a wall exactly 350 cm long.'],
-  ['Doors come next', 'When a room closes, the pen turns into the door tool: click a wall and the door is in.'],
-  ['Then furnish it', 'Pick furniture on the right, choose its room and drag it where you want. Then see it in 3D, or walk through it.'],
-]
-
-const sizeSay = (a?: string) => a === 'Yes, I measured them' ? 'Perfect: type each wall’s length while drawing and it comes out exact. Here’s how it works.'
-  : a === 'Not yet' ? 'No problem: sketch it roughly now, and change any wall’s length later in the Rooms tab. Here’s how it works.'
-  : 'Snap keeps rough sizes neat, and you can fix any wall later. Here’s how it works.'
-
-/** Duolingo-style welcome: one question a screen, big answers, a progress bar, Archie talking you through. */
-export function Welcome() {
-  const [open, setOpen] = useState(() => !DEMO && !!account.session() && !store.get(welcomedKey()))
-  const [i, setI] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>({})
-  if (!open) return null
-  const step = STEPS[i], last = i === STEPS.length - 1
-  const picked = step.key ? answers[step.key] : 'ok'
-  const room = answers.room && answers.room !== 'Something else' ? answers.room : null
-
-  const finish = (draw: boolean) => {
-    store.set(welcomedKey(), '1')
-    setOpen(false)
-    window.dispatchEvent(new Event('archly:welcomed')) // the guide to your first plan takes over
-    const s = useStore.getState()
-    if (!draw || s.project.rooms.some((r) => levelOf(r) === s.level)) return
-    nameNextRoom(room)
-    pickTool('room')
-  }
-
-  return (
-    <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-q">
-      <div className="welcome__top">
-        <button className="welcome__x" aria-label="Skip the welcome" onClick={() => finish(false)}>×</button>
-        <div className="welcome__bar" aria-hidden="true"><i style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} /></div>
-      </div>
-      <div className={'welcome__body' + (i === 0 ? ' is-intro' : '')} key={i}>
-        <div className="welcome__archie">
-          <Archie />
-          <p className="welcome__bubble">{last ? sizeSay(answers.sizes) : step.say}</p>
-        </div>
-        {step.ask && <h1 id="welcome-q">{step.ask}</h1>}
-        {!step.ask && <h1 id="welcome-q" className="sr-only">{step.say}</h1>}
-        {step.options && (
-          <div className="welcome__options" role="radiogroup" aria-labelledby="welcome-q">
-            {step.options.map((o) => (
-              <button key={o} role="radio" aria-checked={picked === o} className={picked === o ? 'is-on' : ''} onClick={() => setAnswers({ ...answers, [step.key!]: o })}>{o}</button>
-            ))}
-          </div>
-        )}
-        {last && (
-          <ol className="welcome__how">
-            {HOW.map(([h, p], k) => <li key={h}><b>{k + 1}</b><div><strong>{h}</strong><span>{p}</span></div></li>)}
-          </ol>
-        )}
-      </div>
-      <div className="welcome__foot">
-        <button className="welcome__go" disabled={!picked} onClick={() => (last ? finish(true) : setI(i + 1))}>
-          {last ? `Start drawing ${room ? `my ${room.toLowerCase()}` : 'a room'}` : 'Continue'}
-        </button>
-      </div>
-    </div>
-  )
-}
-
 // ---------- an empty floor ----------
 
 /** No rooms on this floor yet: one clear way to begin instead of a blank grid. */
@@ -134,6 +56,7 @@ const TIPS: { when?: 'empty' | 'rooms'; text: string }[] = [
 export function Tips() {
   const [tip, setTip] = useState<string | null>(null)
   const [off, setOff] = useState(() => DEMO || !!store.get(TIPS_OFF))
+  useEffect(() => { const on = () => setOff(DEMO || !!store.get(TIPS_OFF)); window.addEventListener('archly:tips', on); return () => window.removeEventListener('archly:tips', on) }, []) // the Help menu's switch
   useEffect(() => {
     if (off) return
     let n = 0, timer: ReturnType<typeof setTimeout>
@@ -144,9 +67,9 @@ export function Tips() {
       const empty = !s.project.rooms.some((r) => levelOf(r) === s.level)
       const fit = TIPS.filter((t) => !t.when || t.when === (empty ? 'empty' : 'rooms'))
       setTip(fit[n++ % fit.length].text)
-      next(150_000) // one every two and a half minutes
+      next(300_000) // one every five minutes: a quiet helper, not a nag
     }
-    next(25_000)
+    next(60_000)
     return () => clearTimeout(timer)
   }, [off])
   useEffect(() => { if (!tip) return; const t = setTimeout(() => setTip(null), 14_000); return () => clearTimeout(t) }, [tip])
@@ -183,14 +106,14 @@ const readDone = (): string[] => { try { return JSON.parse(store.get(guideKey())
 
 /** Your first plan, one step at a time: each ticks itself off as you do it, and "Show me" starts it for you. */
 export function Guide() {
-  const [welcomed, setWelcomed] = useState(() => DEMO || !!store.get(welcomedKey()))
+  const [welcomed, setWelcomed] = useState(() => DEMO || !!store.get(touredKey()))
   const [done, setDone] = useState<string[]>(readDone)
   const [open, setOpen] = useState(true)
   const view = useStore((s) => s.view.name)
   const cloud = useSyncExternalStore(cloudState.subscribe, cloudState.get)
   const auto = useStore((s) => GUIDE.filter((g) => g.done(s)).map((g) => g.id).join(','))
   const first = useRef(true) // steps already done when the planner opens tick off quietly
-  useEffect(() => { const on = () => setWelcomed(true); window.addEventListener('archly:welcomed', on); return () => window.removeEventListener('archly:welcomed', on) }, [])
+  useEffect(() => { const on = () => setWelcomed(true); window.addEventListener('archly:toured', on); return () => window.removeEventListener('archly:toured', on) }, [])
   // what you have just done: views you visited and a save that reached the account count too
   useEffect(() => {
     if (DEMO || !account.session()) return // the demo and the logged-out planner keep no progress
@@ -238,5 +161,61 @@ export function Guide() {
         </>
       )}
     </section>
+  )
+}
+
+// ---------- Archie asks how it is going ----------
+
+const USED = 'archly:used-min', ASKED = 'archly:review-asked'
+const DAY = 86_400_000
+
+/** After about ten minutes of real use, and then at most once a fortnight, Archie asks for a rating and a word or
+ *  two. Answers go to the account's feedback, nobody else's; "Not now" waits three days. Never in the demo. */
+export function Review() {
+  const [show, setShow] = useState(false)
+  const [stars, setStars] = useState(0)
+  const [note, setNote] = useState('')
+  const [sent, setSent] = useState(false)
+  useEffect(() => {
+    if (DEMO || !account.session()) return
+    const tick = setInterval(() => {
+      if (document.hidden) return
+      const used = Number(store.get(USED) ?? 0) + 1
+      store.set(USED, String(used))
+      const asked = Number(store.get(ASKED) ?? 0)
+      const s = useStore.getState()
+      if (used >= 10 && Date.now() - asked > 14 * DAY && s.project.rooms.length && !s.dragging && !s.drawing && !document.querySelector('.tour, dialog[open]')) setShow(true)
+    }, 60_000)
+    return () => clearInterval(tick)
+  }, [])
+  if (!show) return null
+  const later = (days: number) => { store.set(ASKED, String(Date.now() - (14 - days) * DAY)); setShow(false) }
+  const send = async () => {
+    store.set(ASKED, String(Date.now()))
+    setSent(true)
+    // shortcut: a missing table or no connection only loses this one answer; the thank-you shows either way
+    await supabase.from('feedback').insert({ rating: stars, comment: note.trim().slice(0, 1000) || null }).then(() => {}, () => {})
+    setTimeout(() => setShow(false), 2600)
+  }
+  return (
+    <aside className="tip review" role="dialog" aria-label="How is Archly going?">
+      <Archie className="tip__archie" />
+      <div className="tip__body">
+        {sent ? <p><b>Thank you!</b> That helps make Archly better.</p> : (
+          <>
+            <b>Archie asks</b>
+            <p>How is Archly working for you?</p>
+            <div className="stars" role="radiogroup" aria-label="Rating">
+              {[1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= stars ? 'on' : ''} onClick={() => setStars(n)}>★</button>)}
+            </div>
+            {stars > 0 && <textarea rows={2} maxLength={1000} placeholder={stars >= 4 ? 'What do you like most? (optional)' : 'What should be better? (optional)'} value={note} onChange={(e) => setNote(e.target.value)} />}
+            <div className="review__row">
+              <button className="tip__off" onClick={() => later(3)}>Not now</button>
+              <button className="primary" disabled={!stars} onClick={send}>Send</button>
+            </div>
+          </>
+        )}
+      </div>
+    </aside>
   )
 }

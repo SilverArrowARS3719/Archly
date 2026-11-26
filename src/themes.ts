@@ -33,7 +33,7 @@ function inkOn(ground: string, preferred: string, need: number) {
 }
 /** Muted text: as far toward the ground as it can go while still reading at `need`:1 (4.5 for labels;
  *  the home page asks 7 because its grey runs as body text: the hero's lead, a heading's second half). */
-function mutedOn(ground: string, ink: string, need = 7) {
+function mutedOn(ground: string, ink: string, need = 9) {
   for (let t = 0.45; t > 0; t -= 0.025) { const m = mix(ink, ground, t); if (contrast(m, ground) >= need) return m }
   return ink
 }
@@ -61,8 +61,8 @@ function readableGround(g: string) {
 export function derive(p: Palette): Theme {
   const [g0, s0, acc] = p.colors
   const g = readableGround(g0), second = readableGround(s0)
-  const ink = inkOn(g, second, 7)
-  const invInk = inkOn(second, g, 7)
+  const ink = inkOn(g, second, 9) // bar text at 9:1 or better: nothing on the bar is hard to read
+  const invInk = inkOn(second, g, 9)
   const action = contrast(acc, g) >= 3 ? acc : second
   const invAction = contrast(acc, second) >= 3 ? acc : g
   const btnInk = (c: string) => (contrast('#ffffff', c) >= contrast('#0d0e10', c) ? '#ffffff' : '#0d0e10')
