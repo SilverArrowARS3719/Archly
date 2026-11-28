@@ -150,6 +150,38 @@ export function variantParts(item: P): Part[] | null {
         { p: [0.05, h * 0.52, d / 2 - 0.032], s: [0.016, Math.min(0.6, h * 0.3), 0.012], r: 0.004, color: '#9a9a96', mat: 'metal' },
       ]
     }
+    case 'wallcabinet:floatshelf': {
+      // a plank with a few books and a pot on it; the footprint's height leaves room for them
+      const t = 0.035, rnd = (n: number) => ((Math.sin(n * 91.7) + 1) / 2)
+      const out: Part[] = [{ p: [0, t / 2, 0], s: [w, t, d], r: 0.004 }]
+      let x = -w / 2 + 0.06
+      for (let k = 0; k < 6 && x < -w / 2 + w * 0.45; k++) {
+        const bw = 0.025 + rnd(k) * 0.02, bh = Math.min(h - t, 0.13 + rnd(k + 3) * 0.05)
+        out.push({ p: [x + bw / 2, t + bh / 2, 0], s: [bw, bh, d * 0.7], r: 0.002, color: ['#7a4b3a', '#2f4858', '#c9a227', '#6b7f5e', '#8a3b3b', '#e8e1d5'][k], mat: 'matte' })
+        x += bw + 0.004
+      }
+      out.push({ p: [w * 0.3, t + 0.05, 0], s: [0.1, 0.1, 0.1], shape: 'cyl', color: '#e9e5dd', mat: 'matte' }, { p: [w * 0.3, t + 0.14, 0], s: [0.14, 0.1, 0.14], shape: 'sphere', color: '#4d7a4a', mat: 'matte' })
+      return out
+    }
+    case 'wallcabinet:glass': {
+      // a frame with glass doors; a warm light strip under the top shelf shows through
+      const t = 0.02, n = w > 0.8 ? 2 : 1, dw = w / n
+      const out: Part[] = [
+        { p: [0, h / 2, -d / 2 + 0.01], s: [w, h, 0.02], color: shade(c, 0.05) },
+        { p: [0, t / 2, 0], s: [w, t, d], r: 0.003 }, { p: [0, h - t / 2, 0], s: [w, t, d], r: 0.003 },
+        { p: [-w / 2 + t / 2, h / 2, 0], s: [t, h, d], r: 0.003 }, { p: [w / 2 - t / 2, h / 2, 0], s: [t, h, d], r: 0.003 },
+        { p: [0, h * 0.5, 0], s: [w - t * 2, 0.015, d - 0.03], color: tint(c, 0.2) },
+        { p: [0, h - t - 0.012, -d / 2 + 0.06], s: [w - t * 3, 0.012, 0.02], color: '#ffd9a0', mat: 'glow' },
+        { p: [-w * 0.18, h * 0.5 + 0.09, -0.02], s: [0.1, 0.16, 0.1], shape: 'cyl', color: '#e9e5dd', mat: 'matte' },
+        { p: [w * 0.2, t + 0.07, -0.02], s: [0.14, 0.14, 0.14], shape: 'sphere', color: '#4d7a4a', mat: 'matte' },
+      ]
+      for (let k = 0; k < n; k++) {
+        const x = -w / 2 + dw * (k + 0.5)
+        out.push({ p: [x, h / 2, d / 2 - 0.01], s: [dw - 0.012, h - 0.012, 0.008], color: '#dfeef2', mat: 'glass' })
+        out.push({ p: [x + (k ? -1 : 1) * (dw / 2 - 0.05), h * 0.4, d / 2 + 0.005], s: [0.012, 0.12, 0.012], color: '#9a9a96', mat: 'metal' })
+      }
+      return out
+    }
   }
   return null
 }

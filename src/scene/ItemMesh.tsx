@@ -1,9 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, EdgesGeometry, MeshPhysicalMaterial, Object3D, RepeatWrapping, SphereGeometry, SRGBColorSpace } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Html } from '@react-three/drei'
-import { clampToRoom, Item, MaterialKind } from '../model'
+import { clampToRoom, Item, MaterialKind, variantOf } from '../model'
+import { hangOnWall } from '../draw'
+import { ModelPiece } from './ModelPiece'
 import { isDark, mix } from '../themes'
 import { actions, pickedItems, toggleInGroup, useStore } from '../store'
 import { useFloorDrag } from './useFloorDrag'
@@ -113,6 +115,8 @@ export function ItemMesh({ item, base = 0, active = true }: { item: Item; base?:
   useEffect(() => () => merged.forEach((m) => m.geometry.dispose()), [merged])
   const { w, d, h } = item.size
   const lift = item.elevation ?? 0
+  const style = variantOf(item), model = style?.model // a real 3D model; the simple shapes show while it loads
+  const shapes = merged.map((m, i) => <mesh key={i} geometry={m.geometry} material={m.material} castShadow={m.shadow} receiveShadow />)
   const grouped = useStore((s) => s.group.includes(item.id))
   const groupSize = useStore((s) => (s.selected?.id === item.id ? s.group.length : 0))
   const drag = useFloorDrag(
@@ -122,11 +126,14 @@ export function ItemMesh({ item, base = 0, active = true }: { item: Item; base?:
       if (!pickedItems(s).includes(item.id)) s.select({ kind: 'item', id: item.id }) // a picked piece keeps the group, to drag it
     },
     () => item.pos,
-    (x, z, from) => useStore.getState().update((p) => {
+    (x, z, from, free) => useStore.getState().update((p) => {
       const it = p.items.find((i) => i.id === item.id)
       if (!it) return
       const was = it.pos
       it.pos = clampToRoom(p.rooms, it, from, x, z)
+      // a piece hung on a wall (a wall cabinet, a shelf, a mirror) snaps flush to the nearest wall, facing the room,
+      // so it can sit above a desk, a counter or a bed; Alt drags it freely
+      if ((it.elevation ?? 0) > 0 && !free) { const w = hangOnWall(p.rooms, it); if (w) { it.pos = w.pos; it.rotY = w.rotY } }
       // the rest of the picked pieces follow by the same step
       const ids = pickedItems(useStore.getState())
       if (ids.includes(item.id)) for (const o of p.items) if (o.id !== item.id && ids.includes(o.id)) o.pos = { x: Math.round((o.pos.x + it.pos.x - was.x) * 1000) / 1000, z: Math.round((o.pos.z + it.pos.z - was.z) * 1000) / 1000 }
@@ -143,7 +150,9 @@ export function ItemMesh({ item, base = 0, active = true }: { item: Item; base?:
       onClick={active ? (e) => e.stopPropagation() : undefined}
       onDoubleClick={walking || !active ? undefined : (e) => { e.stopPropagation(); useStore.getState().set({ focus: { x: item.pos.x, y: base + lift + h / 2, z: item.pos.z, n: Date.now() } }) }}
     >
-      {merged.map((m, i) => <mesh key={i} geometry={m.geometry} material={m.material} castShadow={m.shadow} receiveShadow />)}
+      {model
+        ? <Suspense fallback={shapes}><ModelPiece model={model} size={item.size} color={item.color} turn={style?.turn} frame={item.frame} /></Suspense>
+        : shapes}
       {(selected || grouped) && (
         <lineSegments geometry={EDGES} position={[0, h / 2, 0]} scale={[w + 0.03, h + 0.03, d + 0.03]} renderOrder={10}>
           <lineBasicMaterial color="#1a73e8" depthTest={false} transparent />

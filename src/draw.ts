@@ -88,3 +88,22 @@ export function wallAt(rooms: Room[], level: number, p: Pt, tol: number): { room
   }
   return best && { room: best.room, wallIndex: best.wallIndex, t: best.t, len: best.len, a: best.a, b: best.b }
 }
+/** Where a wall-hung piece goes on the wall nearest it (within 60 cm): its back against the wall's inside face,
+ *  turned to face into the room, sliding along the wall but never past its ends. Null when no wall is near. */
+export function hangOnWall(rooms: Room[], item: { pos: Pt; size: { w: number; d: number }; level?: number }, reach = 0.6): { pos: Pt; rotY: number } | null {
+  const w = wallAt(rooms, levelOf(item), item.pos, reach)
+  if (!w) return null
+  const ux = (w.b.x - w.a.x) / w.len, uz = (w.b.z - w.a.z) / w.len
+  // the normal pointing into the room: whichever side of the wall is inside it
+  let nx = -uz, nz = ux
+  const mid = { x: w.a.x + ux * w.len / 2 + nx * 0.05, z: w.a.z + uz * w.len / 2 + nz * 0.05 }
+  if (!inRoomPts(worldCorners(w.room), mid)) { nx = -nx; nz = -nz }
+  const half = Math.min(item.size.w / 2, w.len / 2), t = Math.min(w.len - half, Math.max(half, w.t))
+  const r = (v: number) => Math.round(v * 1000) / 1000
+  return { pos: { x: r(w.a.x + ux * t + nx * item.size.d / 2), z: r(w.a.z + uz * t + nz * item.size.d / 2) }, rotY: Math.round(Math.atan2(nx, nz) * 1e6) / 1e6 }
+}
+const inRoomPts = (c: Pt[], p: Pt) => {
+  let inside = false
+  for (let i = 0, j = c.length - 1; i < c.length; j = i++) if ((c[i].z > p.z) !== (c[j].z > p.z) && p.x < ((c[j].x - c[i].x) * (p.z - c[i].z)) / (c[j].z - c[i].z) + c[i].x) inside = !inside
+  return inside
+}

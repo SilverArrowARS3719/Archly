@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { clampToRoom, fitLShape, inRoom, levelOf, ITEM_DEFAULTS, ITEM_GROUPS, Item, ItemKind, Light, MATERIALS, newItem, Project, Room, roomArea, roomMiddle, uid, VARIANTS, variantOf } from '../model'
 import { actions, Tab, useStore } from '../store'
+import { hangOnWall } from '../draw'
 import { FURNITURE_COLORS, LIGHT_COLORS, Num, Segmented, Slider, Swatches, WOOD_COLORS } from './fields'
 import { RoomsTab, Thumb } from './RoomsTab'
 
@@ -71,6 +72,8 @@ function FurnitureTab({ project }: { project: Project }) {
     const target = room ?? spawnRoom(project)
     const it = { ...newItem(k, room ? roomMiddle(room) : spawn(project), style), ...onFloor(target) }
     if (room) lastRoom = room.id
+    // a wall cabinet, shelf or mirror goes straight onto the nearest wall of its room
+    if ((it.elevation ?? 0) > 0) { const w = hangOnWall(project.rooms, it, 50); if (w) { it.pos = w.pos; it.rotY = w.rotY } }
     update((p) => { p.items.push(it) })
     select({ kind: 'item', id: it.id })
     setAsking(null)

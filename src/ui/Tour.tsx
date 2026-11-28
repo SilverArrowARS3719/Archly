@@ -145,6 +145,7 @@ export function HelpMenu() {
         <button role="menuitem" onClick={() => { setOpen(false); startTour() }}><b>Take the tour</b><span>Every part of the planner, one at a time</span></button>
         <button role="menuitem" onClick={() => { const off = !tipsOff; off ? store.set(TIPS_OFF, '1') : localStorage.removeItem(TIPS_OFF); setTipsOff(off); window.dispatchEvent(new Event('archly:tips')) }}><b>{tipsOff ? 'Turn Archie’s tips on' : 'Turn Archie’s tips off'}</b><span>A useful tip every few minutes</span></button>
         <a role="menuitem" href="archie.html" target="_blank" rel="noopener"><b>Meet Archie</b><span>All about the planner’s mascot</span></a>
+        <a role="menuitem" href="credits.html" target="_blank" rel="noopener"><b>Credits</b><span>Who made the 3D furniture</span></a>
       </div>
     </div>
   )

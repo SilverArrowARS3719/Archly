@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clampToRoom, copyFloorUp, eyePoint, fitsIn, freeSpot, levelBase, levelsOf, SLAB, stairT, inRoom, newRoom, PRESETS, roomBeside, roomMiddle, roomArea, roomFromCorners, sharedSpans, snapRoomOrigin, turnRoom, wallOpenings, wallPoints, worldCorners } from './model'
-import { corridorOutline, snapCorner, wallAt } from './draw'
+import { corridorOutline, hangOnWall, snapCorner, wallAt } from './draw'
 import { clearFraction, collide, furnitureBoxes, onStairs, wallSegments } from './walk'
 import { parseProject, serialize, writeAutosave } from './persist'
 import { defaultProject } from './model'
@@ -353,5 +353,17 @@ describe('saving never keeps a plan it could not open again', () => {
     expect(writeAutosave({ ...good, name: 'x'.repeat(121) })).toBe(false)
     expect([...mem.values()][0]).toBe(saved)
     expect(() => parseProject(saved)).not.toThrow()
+  })
+})
+describe('pieces hung on a wall', () => {
+  const room = roomFromCorners([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 3 }, { x: 0, z: 3 }], 'R')
+  it('snap flush to the nearest wall, facing into the room, never past its ends', () => {
+    const cab = { pos: { x: 2, z: 0.3 }, size: { w: 1.2, d: 0.35 } }
+    const h = hangOnWall([room], cab)!
+    expect(h.pos).toEqual({ x: 2, z: 0.175 }) // back on the wall at z = 0
+    expect(Math.round(Math.cos(h.rotY))).toBe(1) // facing +z, into the room
+    const end = hangOnWall([room], { ...cab, pos: { x: 3.7, z: 0.1 } })!
+    expect(end.pos.x).toBe(3.4) // stops 60 cm (half its width) from the corner
+    expect(hangOnWall([room], { ...cab, pos: { x: 2, z: 1.5 } })).toBeNull() // the middle of the room: no wall near
   })
 })

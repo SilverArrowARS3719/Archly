@@ -1,3 +1,5 @@
+import { KENNEY } from './kenney'
+import { POLYPIZZA } from './polypizza'
 // All lengths are meters. 1 three.js unit = 1 m, so what you type is what you see.
 
 export type WallSeg = { length: number; turn: number } // turn: degrees to turn after this wall
@@ -99,7 +101,7 @@ export const ITEM_DEFAULTS: Record<ItemKind, { name: string; size: Item['size'];
   curtain: { name: 'Curtains', size: { w: 1.8, d: 0.12, h: 2.5 }, color: '#e8e1d5', material: 'fabric' },
   railing: { name: 'Glass railing', size: { w: 2.4, d: 0.06, h: 1.05 }, color: '#2f2f2f', material: 'metal' },
   stove: { name: 'Cooker', size: { w: 0.6, d: 0.6, h: 0.9 }, color: '#e6e5e1', material: 'gloss' },
-  wallcabinet: { name: 'Wall cabinet', size: { w: 1.2, d: 0.35, h: 0.7 }, color: '#ffffff', material: 'gloss', elevation: 1.45 },
+  wallcabinet: { name: 'Wall cabinet or shelf', size: { w: 1.2, d: 0.35, h: 0.7 }, color: '#ffffff', material: 'gloss', elevation: 1.45 },
   table: { name: 'Table', size: { w: 1.6, d: 0.9, h: 0.75 }, color: '#a47551', material: 'wood' },
   ltable: { name: 'L-shaped table', size: { w: 1.6, d: 1.4, h: 0.75 }, color: '#c9b18f', material: 'wood' },
   bed: { name: 'Bed', size: { w: 1.6, d: 2.0, h: 1.0 }, color: '#4f6d8f', material: 'fabric' },
@@ -145,35 +147,104 @@ export function newRoom(name = 'Room', origin = { x: 0, z: 0 }): Room {
 }
 
 /** The styles a piece comes in. The first is the plain one; each may bring its own name, size, colour and finish. */
-export type Variant = { id: string; name: string; note: string; size?: Item['size']; color?: string; material?: MaterialKind; frame?: string }
+export type Variant = { id: string; name: string; note: string; size?: Item['size']; color?: string; material?: MaterialKind; frame?: string; model?: string /* a real 3D model in public/models */; turn?: number /* quarter turns, for a model that faces sideways */ }
 export const VARIANTS: Partial<Record<ItemKind, Variant[]>> = {
   chair: [
     { id: 'dining', name: 'Dining chair', note: 'Wooden, upright, with a seat pad' },
     { id: 'armchair', name: 'Armchair', note: 'Deep, padded, with arms', size: { w: 0.82, d: 0.84, h: 0.86 }, color: '#8f969c', material: 'fabric' },
     { id: 'office', name: 'Office chair', note: 'Swivel base, high back, armrests', size: { w: 0.62, d: 0.62, h: 1.05 }, color: '#2f2f2f', material: 'fabric' },
     { id: 'stool', name: 'Bar stool', note: 'Round seat, tall legs', size: { w: 0.4, d: 0.4, h: 0.75 }, color: '#a47551', material: 'wood' },
+    { id: 'lounge', name: 'Mid-century lounge chair', note: 'Detailed 3D model, with footstool', size: { w: 1.01, d: 1.19, h: 1.17 }, color: '#ffffff', model: 'mid_century_lounge_chair' },
+    { id: 'dining3d', name: 'Wooden dining chair', note: 'Detailed 3D model', size: { w: 0.43, d: 0.58, h: 0.97 }, color: '#ffffff', model: 'dining_chair_02' },
+    { id: 'arm3d', name: 'Upholstered armchair', note: 'Detailed 3D model', size: { w: 0.85, d: 0.77, h: 1.07 }, color: '#ffffff', model: 'ArmChair_01' },
+    { id: 'green3d', name: 'Green velvet chair', note: 'Detailed 3D model', size: { w: 0.67, d: 0.66, h: 1.06 }, color: '#ffffff', model: 'GreenChair_01' },
+    { id: 'rocking3d', name: 'Rocking chair', note: 'Detailed 3D model', size: { w: 0.71, d: 0.83, h: 1 }, color: '#ffffff', model: 'Rockingchair_01' },
+    { id: 'painted3d', name: 'Painted wooden chair', note: 'Detailed 3D model', size: { w: 0.43, d: 0.54, h: 0.96 }, color: '#ffffff', model: 'painted_wooden_chair_01' },
   ],
   sofa: [
     { id: 'modern', name: 'Sofa', note: 'Three seats, straight arms' },
     { id: 'loveseat', name: 'Two-seater', note: 'Smaller, for two', size: { w: 1.5, d: 0.88, h: 0.84 } },
     { id: 'sectional', name: 'Corner sofa', note: 'L-shaped, with a long chaise', size: { w: 2.6, d: 1.6, h: 0.84 } },
+    { id: 'modern3d', name: 'Tufted leather sofa', note: 'Detailed 3D model, buttoned black leather', size: { w: 1.81, d: 0.82, h: 0.71 }, color: '#ffffff', model: 'sofa_02' },
+    { id: 'classic3d', name: 'Classic sofa', note: 'Detailed 3D model', size: { w: 1.57, d: 0.66, h: 0.8 }, color: '#ffffff', model: 'Sofa_01' },
     { id: 'chesterfield', name: 'Chesterfield', note: 'Rolled arms, leather look', size: { w: 2.1, d: 0.95, h: 0.78 }, color: '#6b3a22', material: 'leather' },
+    { id: 'daybed3d', name: 'Vintage daybed', note: 'Detailed 3D model', size: { w: 1.97, d: 0.86, h: 1.13 }, color: '#ffffff', model: 'vintage_day_bed' },
   ],
   bed: [
     { id: 'classic', name: 'Bed', note: 'Upholstered frame and headboard' },
     { id: 'wooden', name: 'Wooden bed', note: 'Solid wood frame', frame: '#8b5e3c' },
     { id: 'platform', name: 'Low platform bed', note: 'Low wooden base, slim headboard', frame: '#c49a6c', size: { w: 1.6, d: 2.05, h: 0.85 } },
     { id: 'canopy', name: 'Four-poster bed', note: 'Posts and a canopy frame', frame: '#4a3324', size: { w: 1.7, d: 2.1, h: 2.1 } },
+    { id: 'carved3d', name: 'Carved wooden bed', note: 'Detailed 3D model', size: { w: 1.49, d: 2.04, h: 1.53 }, color: '#ffffff', model: 'GothicBed_01' },
   ],
   table: [
     { id: 'rect', name: 'Table', note: 'Rectangular, four legs' },
     { id: 'round', name: 'Round table', note: 'Round top on one pedestal', size: { w: 1.1, d: 1.1, h: 0.75 } },
     { id: 'coffee', name: 'Coffee table', note: 'Low, with a shelf underneath', size: { w: 1.1, d: 0.6, h: 0.42 } },
+    { id: 'wood3d', name: 'Wooden table', note: 'Detailed 3D model', size: { w: 1.13, d: 0.71, h: 0.8 }, color: '#ffffff', model: 'wooden_table_02' },
+    { id: 'round3d', name: 'Small round dining table', note: 'Detailed 3D model', size: { w: 0.8, d: 0.8, h: 0.75 }, color: '#ffffff', model: 'round_wooden_table_02' },
+    { id: 'dining3d', name: 'Large dining table', note: 'Detailed 3D model', size: { w: 2.26, d: 1.39, h: 0.88 }, color: '#ffffff', model: 'dining_table' },
+    { id: 'side3d', name: 'Side table', note: 'Detailed 3D model', size: { w: 0.55, d: 0.45, h: 0.55 }, color: '#ffffff', model: 'side_table_01' },
+    { id: 'bedside3d', name: 'Bedside table', note: 'Detailed 3D model', size: { w: 0.57, d: 0.42, h: 0.7 }, color: '#ffffff', model: 'ClassicNightstand_01' },
+    { id: 'desk3d', name: 'Metal office desk', note: 'Detailed 3D model', size: { w: 2, d: 0.95, h: 0.79 }, color: '#ffffff', model: 'metal_office_desk' },
+    { id: 'coffee3d', name: 'Modern coffee table', note: 'Detailed 3D model', size: { w: 1.2, d: 0.6, h: 0.39 }, color: '#ffffff', model: 'modern_coffee_table_01', turn: 1 },
+    { id: 'roundcoffee3d', name: 'Round coffee table', note: 'Detailed 3D model', size: { w: 1.3, d: 1.3, h: 0.49 }, color: '#ffffff', model: 'coffee_table_round_01' },
   ],
   cupboard: [
     { id: 'hinged', name: 'Cupboard', note: 'Hinged doors' },
     { id: 'sliding', name: 'Sliding wardrobe', note: 'Two big sliding doors', size: { w: 2.0, d: 0.65, h: 2.2 } },
+    { id: 'drawers3d', name: 'Tall drawer cabinet', note: 'Detailed 3D model', size: { w: 1.14, d: 0.49, h: 1.88 }, color: '#ffffff', model: 'drawer_cabinet' },
+    { id: 'painted3d', name: 'Painted wooden wardrobe', note: 'Detailed 3D model', size: { w: 1, d: 0.73, h: 2.57 }, color: '#ffffff', model: 'painted_wooden_cabinet_02' },
   ],
+  shelf: [
+    { id: 'plain', name: 'Shelf', note: 'Wooden shelves with books' },
+    { id: 'tall3d', name: 'Tall bookshelf', note: 'Detailed 3D model', size: { w: 1, d: 0.26, h: 2.08 }, color: '#ffffff', model: 'Shelf_01' },
+    { id: 'display3d', name: 'Display shelves', note: 'Detailed 3D model', size: { w: 1.08, d: 0.37, h: 1.56 }, color: '#ffffff', model: 'wooden_display_shelves_01', turn: 1 },
+  ],
+  plant: [
+    { id: 'plain', name: 'Plant', note: 'Simple potted plant' },
+    { id: 'leafy3d', name: 'Leafy potted plant', note: 'Detailed 3D model', size: { w: 0.7, d: 0.66, h: 0.84 }, color: '#ffffff', model: 'potted_plant_02' },
+  ],
+  mirror: [
+    { id: 'plain', name: 'Wall mirror', note: 'Wooden frame' },
+    { id: 'ornate3d', name: 'Ornate mirror', note: 'Detailed 3D model', size: { w: 0.49, d: 0.03, h: 0.74 }, color: '#ffffff', model: 'ornate_mirror_01' },
+  ],
+  tv: [
+    { id: 'plain', name: 'TV', note: 'Flat screen' },
+    { id: 'retro3d', name: 'Retro TV', note: 'Detailed 3D model', size: { w: 0.6, d: 0.47, h: 0.46 }, color: '#ffffff', model: 'Television_01' },
+  ],
+}
+// Kinds with no ready-made 3D model get a few ready sizes and colours of their own shape
+const SHAPES: Partial<Record<ItemKind, Variant[]>> = {
+  curtain: [
+    { id: 'plain', name: 'Curtains', note: 'Floor-length, linen' },
+    { id: 'sheer', name: 'Sheer curtains', note: 'Light and see-through', color: '#f6f3ee', size: { w: 2.0, d: 0.08, h: 2.6 } },
+    { id: 'blackout', name: 'Blackout curtains', note: 'Heavy, dark', color: '#3b4250', size: { w: 2.0, d: 0.14, h: 2.6 } },
+    { id: 'cafe', name: 'Short curtains', note: 'Window length', size: { w: 1.4, d: 0.1, h: 1.4 } },
+  ],
+  piano: [
+    { id: 'plain', name: 'Upright piano', note: 'Black, gloss' },
+    { id: 'wood', name: 'Wooden upright piano', note: 'Warm wood', color: '#6b4a32', material: 'wood' },
+    { id: 'digital', name: 'Digital piano', note: 'Slim and low', size: { w: 1.36, d: 0.4, h: 0.95 }, color: '#2f2f2f', material: 'matte' },
+  ],
+  fireplace: [
+    { id: 'plain', name: 'Fireplace', note: 'Classic white surround' },
+    { id: 'stone', name: 'Stone fireplace', note: 'Grey stone', color: '#9a958c', material: 'matte' },
+    { id: 'modern', name: 'Modern fireplace', note: 'Wide and black', size: { w: 1.8, d: 0.4, h: 0.9 }, color: '#1f2023', material: 'matte' },
+  ],
+  wallcabinet: [
+    { id: 'floatshelf', name: 'Floating shelf', note: 'A plank on the wall, for above a desk', size: { w: 1.2, d: 0.25, h: 0.2 }, color: '#e8d3b0', material: 'wood' },
+    { id: 'glass', name: 'Glass-front cabinet', note: 'Glass doors, lit shelves', size: { w: 1.2, d: 0.35, h: 0.75 }, color: '#cfe3cf', material: 'matte' },
+  ],
+  railing: [
+    { id: 'plain', name: 'Glass railing', note: 'Black metal frame' },
+    { id: 'wood', name: 'Wooden railing', note: 'Wood rail and posts', color: '#8b5e3c', material: 'wood' },
+  ],
+}
+for (const src of [KENNEY, SHAPES, POLYPIZZA]) for (const [kind, list] of Object.entries(src) as [ItemKind, Variant[]][]) {
+  // every kind's first style is its own simple shape, so plans made before the styles keep their look
+  const vs = (VARIANTS[kind] ??= list[0].id === 'plain' ? [] : [{ id: 'plain', name: ITEM_DEFAULTS[kind].name, note: 'Simple shape' }])
+  vs.push(...list)
 }
 export const variantOf = (i: Pick<Item, 'kind' | 'variant'>) => VARIANTS[i.kind]?.find((v) => v.id === i.variant) ?? VARIANTS[i.kind]?.[0]
 
