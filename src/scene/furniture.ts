@@ -1,5 +1,6 @@
 import { DEFAULT_LSHAPE, fitLShape, Item, MaterialKind, stairPlan } from '../model'
 import { mix } from '../themes'
+import { variantParts } from './variants'
 
 // Furniture as parts: soft-cornered boxes, tapered legs and cylinders, in real proportions.
 // Local origin = the middle of the footprint on the floor; front = +z; w along x, d along z, h up.
@@ -90,7 +91,9 @@ function turningStairs(kind: string, size: Item['size'], c: string): Part[] {
   return parts
 }
 
-export function parts(item: Pick<Item, 'id' | 'kind' | 'size' | 'color' | 'shape' | 'frame'>): Part[] {
+export function parts(item: Pick<Item, 'id' | 'kind' | 'size' | 'color' | 'shape' | 'frame'> & Partial<Pick<Item, 'variant' | 'material'>>): Part[] {
+  const styled = item.variant ? variantParts(item as Parameters<typeof variantParts>[0]) : null // another style: an office chair, a corner sofa…
+  if (styled) return styled
   const { w, d, h } = item.size
   const c = item.color
   switch (item.kind) {

@@ -2,7 +2,7 @@ import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { DrawTool, PlaceTool, SnapGuides } from './DrawTool'
 import { Archie } from '../Archie'
 import { Walk } from './Walk'
-import { MOUSE, NeutralToneMapping, Object3D, OrthographicCamera as OrthoCam, Vector3 } from 'three'
+import { ACESFilmicToneMapping, MOUSE, Object3D, OrthographicCamera as OrthoCam, Vector3 } from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Grid, Lightformer, OrbitControls, OrthographicCamera, PerformanceMonitor, PerspectiveCamera } from '@react-three/drei'
 import { toast } from '../ui/Dialog'
@@ -44,7 +44,7 @@ export function Scene() {
       shadows // standard soft-edged shadow maps: the "soft" (PCSS) kind samples every pixel dozens of times and was the main cause of lag
       frameloop={walk ? 'always' : 'demand'} // a walk animates every frame; the rest redraws only on change
       dpr={walk ? [1, 1.25] : [1, 1.5]} // past 1.5× the extra pixels cost far more than they show; walking redraws every frame
-      gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 1.05 }}
+      gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.95 }} // filmic: richer colour and soft highlights, like a photo
       // walking, every drag to look round ends in a "missed" click; it must not drop what you picked
       onPointerMissed={() => { if (!walk) useStore.getState().select(null) }}
       // development only: lets a test work out where a floor point is on screen
@@ -54,12 +54,15 @@ export function Scene() {
         ? <OrthographicCamera makeDefault near={0.1} far={200} position={[0, 40, 0]} zoom={60} />
         : <PerspectiveCamera key={walk ? 'cam-walk' : 'cam-3d'} makeDefault fov={walk ? 70 : 50} near={0.05} far={300} position={[-4, 6, 8]} />}
       <color attach="background" args={[sky]} />
-      <Environment frames={1} resolution={128} environmentIntensity={0.7}>
-        <Lightformer intensity={2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
-        <Lightformer intensity={1} position={[-8, 3, 0]} rotation-y={Math.PI / 2} scale={[12, 4, 1]} color="#ffe9d0" />
-        <Lightformer intensity={0.6} position={[8, 3, 0]} rotation-y={-Math.PI / 2} scale={[12, 4, 1]} color="#dfeaff" />
+      {/* light as a room gets it: a bright sky above, tall warm windows on two sides, a cool bounce on the others */}
+      <Environment frames={1} resolution={256} environmentIntensity={0.85}>
+        <Lightformer intensity={2.2} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} color="#fff8ef" />
+        <Lightformer form="rect" intensity={3} position={[-9, 3, 2]} rotation-y={Math.PI / 2} scale={[6, 3.5, 1]} color="#ffe4c4" />
+        <Lightformer form="rect" intensity={2.2} position={[2, 3, 9]} rotation-y={Math.PI} scale={[8, 3, 1]} color="#fff0dc" />
+        <Lightformer intensity={0.8} position={[9, 3, 0]} rotation-y={-Math.PI / 2} scale={[12, 4, 1]} color="#dfeaff" />
+        <Lightformer intensity={0.5} position={[0, 3, -9]} scale={[12, 4, 1]} color="#e8eef5" />
       </Environment>
-      <hemisphereLight args={['#ffffff', '#cbb89c', 0.6]} />
+      <hemisphereLight args={['#fff6ea', '#b89a78', 0.55]} />
       <Sun project={project} shadows={!plan} />
       {/* Floors: the one being worked on and those below show; higher ones are hidden so you can see in.
           On the 2D plan the floors below are only faint outlines, to line up on. Walking, the whole house is there. */}
@@ -80,8 +83,8 @@ export function Scene() {
       <Ground project={project} line={gridLine} shadows={!(plan && level > 0)} />
       {quality === 'high' && (
         <EffectComposer multisampling={4} enableNormalPass={false}>
-          <N8AO aoRadius={0.6} distanceFalloff={0.8} intensity={2.2} quality={walk ? 'performance' : 'medium'} halfRes />
-          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+          <N8AO aoRadius={0.75} distanceFalloff={0.9} intensity={2.8} quality={walk ? 'performance' : 'medium'} halfRes />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>
       )}
       {plan && <DrawTool />}

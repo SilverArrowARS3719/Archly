@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { clampToRoom, fitLShape, inRoom, levelOf, ITEM_DEFAULTS, ITEM_GROUPS, Item, ItemKind, Light, MATERIALS, newItem, Project, Room, roomArea, roomMiddle, uid } from '../model'
+import { clampToRoom, fitLShape, inRoom, levelOf, ITEM_DEFAULTS, ITEM_GROUPS, Item, ItemKind, Light, MATERIALS, newItem, Project, Room, roomArea, roomMiddle, uid, VARIANTS, variantOf } from '../model'
 import { actions, Tab, useStore } from '../store'
 import { FURNITURE_COLORS, LIGHT_COLORS, Num, Segmented, Slider, Swatches, WOOD_COLORS } from './fields'
 import { RoomsTab, Thumb } from './RoomsTab'
@@ -64,10 +64,12 @@ function FurnitureTab({ project }: { project: Project }) {
   const select = useStore((s) => s.select)
   const selected = useStore((s) => s.selected)
   const [asking, setAsking] = useState<ItemKind | null>(null)
+  const [styling, setStyling] = useState<ItemKind | null>(null) // which style of chair, sofa, bed… before which room
+  const [variant, setVariant] = useState<string | undefined>()
   const level = useStore((s) => s.level)
-  const put = (k: ItemKind, room: Room | undefined) => {
+  const put = (k: ItemKind, room: Room | undefined, style = variant) => {
     const target = room ?? spawnRoom(project)
-    const it = { ...newItem(k, room ? roomMiddle(room) : spawn(project)), ...onFloor(target) }
+    const it = { ...newItem(k, room ? roomMiddle(room) : spawn(project), style), ...onFloor(target) }
     if (room) lastRoom = room.id
     update((p) => { p.items.push(it) })
     select({ kind: 'item', id: it.id })
@@ -75,12 +77,29 @@ function FurnitureTab({ project }: { project: Project }) {
   }
   // the rooms on the floor being worked on; with one there is nothing to ask, with more the last used goes first
   const here = project.rooms.filter((r) => levelOf(r) === level)
-  const pick = (k: ItemKind) => (here.length > 1 ? setAsking(k) : put(k, here[0]))
+  const toRoom = (k: ItemKind) => (here.length > 1 ? setAsking(k) : put(k, here[0]))
+  const pick = (k: ItemKind) => { setAsking(null); setVariant(undefined); VARIANTS[k] ? setStyling(k) : toRoom(k) }
   const rooms = [...here].sort((a, b) => (b.id === lastRoom ? 1 : 0) - (a.id === lastRoom ? 1 : 0))
   return (
     <section>
       <h3>Add furniture</h3>
       <p className="hint">Pick a piece, then the room it goes in. Then drag it where you want.</p>
+      {styling && (
+        <div className="roompick" role="dialog" aria-label="Which style?" onKeyDown={(e) => { if (e.key === 'Escape') setStyling(null) }}>
+          <div className="roompick__head">
+            <KindIcon kind={styling} />
+            <b>Which {ITEM_DEFAULTS[styling].name.toLowerCase()}?</b>
+            <button className="icon" aria-label="Cancel" onClick={() => setStyling(null)}>×</button>
+          </div>
+          <div className="roompick__list">
+            {VARIANTS[styling]!.map((v, n) => (
+              <button key={v.id} autoFocus={n === 0} onClick={() => { const k = styling; setVariant(v.id); setStyling(null); here.length > 1 ? setAsking(k) : put(k, here[0], v.id) }}>
+                <span><b>{v.name}</b><small>{v.note}</small></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {asking && (
         <div className="roompick" role="dialog" aria-label={`Which room for the ${ITEM_DEFAULTS[asking].name.toLowerCase()}?`} onKeyDown={(e) => { if (e.key === 'Escape') setAsking(null) }}>
           <div className="roompick__head">
@@ -103,7 +122,7 @@ function FurnitureTab({ project }: { project: Project }) {
           <h4>{g.name}</h4>
           <div className="grid">
             {g.kinds.map((k) => (
-              <button key={k} className={'tile' + (asking === k ? ' on' : '')} onClick={() => pick(k)}>
+              <button key={k} className={'tile' + (asking === k || styling === k ? ' on' : '')} onClick={() => pick(k)}>
                 <KindIcon kind={k} />
                 {ITEM_DEFAULTS[k].name}
               </button>
@@ -227,6 +246,24 @@ function ItemInspector({ item }: { item: Item }) {
         <button onClick={() => actions.rotate(-90)} title="R">⟳ 90°</button>
         {deg !== 0 && <button onClick={() => ei((i) => { i.rotY = 0 })}>Straighten</button>}
       </div>
+      {VARIANTS[item.kind] && (
+        <label className="field">
+          <span>Style</span>
+          <div className="inp">
+            <select value={variantOf(item)!.id} onChange={(e) => ei((i) => {
+              const v = VARIANTS[i.kind]!.find((x) => x.id === e.target.value)!
+              const first = v === VARIANTS[i.kind]![0]
+              if (first) delete i.variant; else i.variant = v.id
+              if (i.name === variantOf({ kind: i.kind, variant: undefined })!.name || VARIANTS[i.kind]!.some((x) => x.name === i.name)) i.name = v.name // a name you typed stays
+              if (v.size) i.size = { ...v.size }
+              if (v.frame) i.frame = v.frame; else if (i.kind === 'bed' && first) delete i.frame
+              if (v.material) i.material = v.material
+            })}>
+              {VARIANTS[item.kind]!.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+          </div>
+        </label>
+      )}
       <Swatches label={item.kind === 'bed' ? 'Bedding colour' : 'Colour'} value={item.color} colors={FURNITURE_COLORS} onChange={(v) => ei((i) => { i.color = v })} />
       {item.kind === 'bed' && (
         <>

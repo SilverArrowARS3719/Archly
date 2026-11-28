@@ -36,6 +36,7 @@ export function material(color: string, kind: MaterialKind | 'glass' | 'glow') {
   m = new MeshPhysicalMaterial({ color })
   if (kind === 'matte') { m.roughness = 0.85 }
   if (kind === 'fabric') { m.roughness = 1; m.sheen = 0.6; m.sheenRoughness = 0.7; m.sheenColor.set(mix(color, '#ffffff', 0.35)) }
+  if (kind === 'leather') { m.roughness = 0.42; m.clearcoat = 0.35; m.clearcoatRoughness = 0.45; m.sheen = 0.2; m.sheenRoughness = 0.5 }
   if (kind === 'wood') { m.roughness = 0.5; m.map = woodTexture(); m.clearcoat = 0.12; m.clearcoatRoughness = 0.5 }
   if (kind === 'gloss') { m.roughness = 0.18; m.clearcoat = 0.6; m.clearcoatRoughness = 0.15 }
   if (kind === 'metal') { m.roughness = 0.32; m.metalness = 0.9 }
@@ -106,7 +107,7 @@ export function ItemMesh({ item, base = 0, active = true }: { item: Item; base?:
   const selected = useStore((s) => s.selected?.kind === 'item' && s.selected.id === item.id)
   const dragging = useStore((s) => s.dragging)
   const walking = useStore((s) => s.view.name === 'walk') // walking, a drag on a piece moves it; elsewhere it looks round
-  const list = useMemo(() => parts(item), [item.id, item.kind, item.size.w, item.size.d, item.size.h, item.color, item.shape?.deskDepth, item.shape?.returnWidth, item.shape?.returnLeft, item.frame])
+  const list = useMemo(() => parts(item), [item.id, item.kind, item.size.w, item.size.d, item.size.h, item.color, item.shape?.deskDepth, item.shape?.returnWidth, item.shape?.returnLeft, item.frame, item.variant])
   // one mesh per finish, not one per part: a whole house of furniture is a few hundred draw calls, not thousands
   const merged = useMemo(() => mergeParts(list, item), [list, item.color, item.material])
   useEffect(() => () => merged.forEach((m) => m.geometry.dispose()), [merged])

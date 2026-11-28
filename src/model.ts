@@ -55,7 +55,7 @@ export const ITEM_GROUPS: { name: string; kinds: ItemKind[] }[] = [
   { name: 'Shapes', kinds: ['box', 'cylinder'] },
 ]
 export type ItemKind = (typeof ITEM_KINDS)[number]
-export const MATERIALS = ['matte', 'fabric', 'wood', 'gloss', 'metal'] as const
+export const MATERIALS = ['matte', 'fabric', 'leather', 'wood', 'gloss', 'metal'] as const
 export type MaterialKind = (typeof MATERIALS)[number]
 /** L-shaped table: a main top along the back, and a return running forward on one side. */
 export type LShape = { deskDepth: number; returnWidth: number; returnLeft: boolean }
@@ -70,6 +70,7 @@ export type Item = {
   material: MaterialKind
   shape?: LShape // only on 'ltable'
   elevation?: number // m off the floor: wall cabinets, mirrors, shelves hung on a wall
+  variant?: string // which style of the piece (VARIANTS): an office chair, a corner sofa…; none is the first style
   frame?: string // beds: a wooden frame in this colour (#hex); none means an upholstered frame in the bed's colour
   level?: number // which floor it stands on
 }
@@ -143,9 +144,45 @@ export function newRoom(name = 'Room', origin = { x: 0, z: 0 }): Room {
   }
 }
 
-export function newItem(kind: ItemKind, pos = { x: 0, z: 0 }): Item {
+/** The styles a piece comes in. The first is the plain one; each may bring its own name, size, colour and finish. */
+export type Variant = { id: string; name: string; note: string; size?: Item['size']; color?: string; material?: MaterialKind; frame?: string }
+export const VARIANTS: Partial<Record<ItemKind, Variant[]>> = {
+  chair: [
+    { id: 'dining', name: 'Dining chair', note: 'Wooden, upright, with a seat pad' },
+    { id: 'armchair', name: 'Armchair', note: 'Deep, padded, with arms', size: { w: 0.82, d: 0.84, h: 0.86 }, color: '#8f969c', material: 'fabric' },
+    { id: 'office', name: 'Office chair', note: 'Swivel base, high back, armrests', size: { w: 0.62, d: 0.62, h: 1.05 }, color: '#2f2f2f', material: 'fabric' },
+    { id: 'stool', name: 'Bar stool', note: 'Round seat, tall legs', size: { w: 0.4, d: 0.4, h: 0.75 }, color: '#a47551', material: 'wood' },
+  ],
+  sofa: [
+    { id: 'modern', name: 'Sofa', note: 'Three seats, straight arms' },
+    { id: 'loveseat', name: 'Two-seater', note: 'Smaller, for two', size: { w: 1.5, d: 0.88, h: 0.84 } },
+    { id: 'sectional', name: 'Corner sofa', note: 'L-shaped, with a long chaise', size: { w: 2.6, d: 1.6, h: 0.84 } },
+    { id: 'chesterfield', name: 'Chesterfield', note: 'Rolled arms, leather look', size: { w: 2.1, d: 0.95, h: 0.78 }, color: '#6b3a22', material: 'leather' },
+  ],
+  bed: [
+    { id: 'classic', name: 'Bed', note: 'Upholstered frame and headboard' },
+    { id: 'wooden', name: 'Wooden bed', note: 'Solid wood frame', frame: '#8b5e3c' },
+    { id: 'platform', name: 'Low platform bed', note: 'Low wooden base, slim headboard', frame: '#c49a6c', size: { w: 1.6, d: 2.05, h: 0.85 } },
+    { id: 'canopy', name: 'Four-poster bed', note: 'Posts and a canopy frame', frame: '#4a3324', size: { w: 1.7, d: 2.1, h: 2.1 } },
+  ],
+  table: [
+    { id: 'rect', name: 'Table', note: 'Rectangular, four legs' },
+    { id: 'round', name: 'Round table', note: 'Round top on one pedestal', size: { w: 1.1, d: 1.1, h: 0.75 } },
+    { id: 'coffee', name: 'Coffee table', note: 'Low, with a shelf underneath', size: { w: 1.1, d: 0.6, h: 0.42 } },
+  ],
+  cupboard: [
+    { id: 'hinged', name: 'Cupboard', note: 'Hinged doors' },
+    { id: 'sliding', name: 'Sliding wardrobe', note: 'Two big sliding doors', size: { w: 2.0, d: 0.65, h: 2.2 } },
+  ],
+}
+export const variantOf = (i: Pick<Item, 'kind' | 'variant'>) => VARIANTS[i.kind]?.find((v) => v.id === i.variant) ?? VARIANTS[i.kind]?.[0]
+
+export function newItem(kind: ItemKind, pos = { x: 0, z: 0 }, variant?: string): Item {
   const d = ITEM_DEFAULTS[kind]
   const item: Item = { id: uid(), kind, name: d.name, size: { ...d.size }, pos, rotY: 0, color: d.color, material: d.material }
+  const v = VARIANTS[kind]?.find((x) => x.id === variant)
+  if (v && v !== VARIANTS[kind]![0]) Object.assign(item, { variant: v.id, name: v.name, ...(v.size ? { size: { ...v.size } } : {}), ...(v.color ? { color: v.color } : {}), ...(v.material ? { material: v.material } : {}) })
+  if (v?.frame) item.frame = v.frame
   if (kind === 'ltable') item.shape = { ...DEFAULT_LSHAPE }
   if (d.elevation) item.elevation = d.elevation
   return item

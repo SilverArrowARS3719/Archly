@@ -1,5 +1,5 @@
 import { account, supabase } from './auth/account'
-import { DEFAULT_LSHAPE, emptyProject, FLOOR_STYLES, HINGES, ITEM_KINDS, MATERIALS, Project } from './model'
+import { DEFAULT_LSHAPE, emptyProject, FLOOR_STYLES, HINGES, ITEM_KINDS, ItemKind, MATERIALS, Project, VARIANTS } from './model'
 
 const APP = 'room-planner'
 const VERSION = 1
@@ -47,7 +47,7 @@ export function parseProject(text: string): Project {
     })),
     items: p.items.map((i: any) => ({
       id: i.id, kind: i.kind, name: i.name, size: { w: i.size.w, d: i.size.d, h: i.size.h }, pos: { x: i.pos.x, z: i.pos.z }, rotY: i.rotY,
-      color: i.color, material: i.material, ...(i.elevation ? { elevation: i.elevation } : {}), ...(i.frame ? { frame: i.frame } : {}), ...(i.level ? { level: i.level } : {}),
+      color: i.color, material: i.material, ...(i.elevation ? { elevation: i.elevation } : {}), ...(i.frame ? { frame: i.frame } : {}), ...(i.variant ? { variant: i.variant } : {}), ...(i.level ? { level: i.level } : {}),
       ...(i.kind === 'ltable' ? { shape: i.shape ? { deskDepth: i.shape.deskDepth, returnWidth: i.shape.returnWidth, returnLeft: i.shape.returnLeft } : { ...DEFAULT_LSHAPE } } : {}),
     })),
     lights: p.lights.map((l: any) => ({ id: l.id, kind: l.kind, pos: { x: l.pos.x, y: l.pos.y, z: l.pos.z }, color: l.color, intensity: l.intensity, ...(l.level ? { level: l.level } : {}) })),
@@ -75,7 +75,7 @@ const validItem = (i: any) =>
   i && id(i.id) && (ITEM_KINDS as readonly string[]).includes(i.kind) && name(i.name) && floor(i.level) &&
   in_(i.size?.w, 0.01, 50) && in_(i.size?.d, 0.01, 50) && in_(i.size?.h, 0.001, 20) &&
   in_(i.pos?.x, -FAR, FAR) && in_(i.pos?.z, -FAR, FAR) && in_(i.rotY, -10, 10) && (i.elevation === undefined || in_(i.elevation, 0, 20)) &&
-  hex(i.color) && (i.frame === undefined || hex(i.frame)) && (MATERIALS as readonly string[]).includes(i.material) &&
+  hex(i.color) && (i.frame === undefined || hex(i.frame)) && (i.variant === undefined || !!VARIANTS[i.kind as ItemKind]?.some((v) => v.id === i.variant)) && (MATERIALS as readonly string[]).includes(i.material) &&
   (i.shape === undefined || (in_(i.shape.deskDepth, 0.01, 50) && in_(i.shape.returnWidth, 0.01, 50) && typeof i.shape.returnLeft === 'boolean'))
 const validLight = (l: any) =>
   l && id(l.id) && (l.kind === 'ceiling' || l.kind === 'lamp') && floor(l.level) &&
