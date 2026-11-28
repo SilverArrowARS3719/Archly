@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { clampToRoom, fitLShape, inRoom, levelOf, ITEM_DEFAULTS, ITEM_GROUPS, Item, ItemKind, Light, MATERIALS, newItem, Project, Room, roomArea, roomMiddle, uid } from '../model'
 import { actions, Tab, useStore } from '../store'
-import { FURNITURE_COLORS, LIGHT_COLORS, Num, Segmented, Slider, Swatches } from './fields'
+import { FURNITURE_COLORS, LIGHT_COLORS, Num, Segmented, Slider, Swatches, WOOD_COLORS } from './fields'
 import { RoomsTab, Thumb } from './RoomsTab'
 
 export const update = (recipe: (p: Project) => void) => useStore.getState().update(recipe)
@@ -227,7 +227,17 @@ function ItemInspector({ item }: { item: Item }) {
         <button onClick={() => actions.rotate(-90)} title="R">⟳ 90°</button>
         {deg !== 0 && <button onClick={() => ei((i) => { i.rotY = 0 })}>Straighten</button>}
       </div>
-      <Swatches label="Color" value={item.color} colors={FURNITURE_COLORS} onChange={(v) => ei((i) => { i.color = v })} />
+      <Swatches label={item.kind === 'bed' ? 'Bedding colour' : 'Colour'} value={item.color} colors={FURNITURE_COLORS} onChange={(v) => ei((i) => { i.color = v })} />
+      {item.kind === 'bed' && (
+        <>
+          <div className="field">
+            <span>Frame</span>
+            <Segmented value={item.frame ? 'wood' : 'soft'} options={['soft', 'wood'] as const} labels={{ soft: 'Upholstered', wood: 'Wooden' }}
+              onChange={(v) => ei((i) => { if (v === 'wood') i.frame = i.frame ?? '#8b5e3c'; else delete i.frame })} />
+          </div>
+          {item.frame && <Swatches label="Frame colour" value={item.frame} colors={WOOD_COLORS} onChange={(v) => ei((i) => { i.frame = v })} />}
+        </>
+      )}
       <div className="field">
         <span>Finish</span>
         <Segmented value={item.material} options={MATERIALS} onChange={(v) => ei((i) => { i.material = v })} />

@@ -38,6 +38,7 @@ export type Room = {
   floorColor: string
   floorStyle: FloorStyle
   wallColor: string
+  ceilingColor?: string // #hex; none means warm white
   openings: Opening[]
   level?: number // which floor: 0 (or absent) the ground floor, 1 the first floor up
 }
@@ -69,6 +70,7 @@ export type Item = {
   material: MaterialKind
   shape?: LShape // only on 'ltable'
   elevation?: number // m off the floor: wall cabinets, mirrors, shelves hung on a wall
+  frame?: string // beds: a wooden frame in this colour (#hex); none means an upholstered frame in the bed's colour
   level?: number // which floor it stands on
 }
 export type Light = {

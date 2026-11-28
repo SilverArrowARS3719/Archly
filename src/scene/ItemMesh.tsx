@@ -106,7 +106,7 @@ export function ItemMesh({ item, base = 0, active = true }: { item: Item; base?:
   const selected = useStore((s) => s.selected?.kind === 'item' && s.selected.id === item.id)
   const dragging = useStore((s) => s.dragging)
   const walking = useStore((s) => s.view.name === 'walk') // walking, a drag on a piece moves it; elsewhere it looks round
-  const list = useMemo(() => parts(item), [item.id, item.kind, item.size.w, item.size.d, item.size.h, item.color, item.shape?.deskDepth, item.shape?.returnWidth, item.shape?.returnLeft])
+  const list = useMemo(() => parts(item), [item.id, item.kind, item.size.w, item.size.d, item.size.h, item.color, item.shape?.deskDepth, item.shape?.returnWidth, item.shape?.returnLeft, item.frame])
   // one mesh per finish, not one per part: a whole house of furniture is a few hundred draw calls, not thousands
   const merged = useMemo(() => mergeParts(list, item), [list, item.color, item.material])
   useEffect(() => () => merged.forEach((m) => m.geometry.dispose()), [merged])

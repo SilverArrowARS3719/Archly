@@ -41,13 +41,13 @@ export function parseProject(text: string): Project {
     rooms: p.rooms.map((r: any) => ({
       id: r.id, name: r.name, origin: { x: r.origin.x, z: r.origin.z }, ...(r.heading === undefined ? {} : { heading: r.heading }),
       walls: r.walls.map((w: any) => ({ length: w.length, turn: w.turn })), height: r.height, wallThickness: r.wallThickness,
-      floorColor: r.floorColor, floorStyle: r.floorStyle ?? 'wood', wallColor: r.wallColor, // floor styles came later: old files get wood
+      floorColor: r.floorColor, floorStyle: r.floorStyle ?? 'wood', wallColor: r.wallColor, ...(r.ceilingColor ? { ceilingColor: r.ceilingColor } : {}), // floor styles came later: old files get wood
       openings: r.openings.map((o: any) => ({ id: o.id, wallIndex: o.wallIndex, kind: o.kind, offset: o.offset, width: o.width, height: o.height, sill: o.sill, ...(o.hinge === undefined ? {} : { hinge: o.hinge }) })),
       ...(r.level ? { level: r.level } : {}),
     })),
     items: p.items.map((i: any) => ({
       id: i.id, kind: i.kind, name: i.name, size: { w: i.size.w, d: i.size.d, h: i.size.h }, pos: { x: i.pos.x, z: i.pos.z }, rotY: i.rotY,
-      color: i.color, material: i.material, ...(i.elevation ? { elevation: i.elevation } : {}), ...(i.level ? { level: i.level } : {}),
+      color: i.color, material: i.material, ...(i.elevation ? { elevation: i.elevation } : {}), ...(i.frame ? { frame: i.frame } : {}), ...(i.level ? { level: i.level } : {}),
       ...(i.kind === 'ltable' ? { shape: i.shape ? { deskDepth: i.shape.deskDepth, returnWidth: i.shape.returnWidth, returnLeft: i.shape.returnLeft } : { ...DEFAULT_LSHAPE } } : {}),
     })),
     lights: p.lights.map((l: any) => ({ id: l.id, kind: l.kind, pos: { x: l.pos.x, y: l.pos.y, z: l.pos.z }, color: l.color, intensity: l.intensity, ...(l.level ? { level: l.level } : {}) })),
@@ -64,7 +64,7 @@ const floor = (v: unknown) => v === undefined || (Number.isInteger(v) && (v as n
 const validRoom = (r: any) =>
   r && id(r.id) && name(r.name) && floor(r.level) && in_(r.origin?.x, -FAR, FAR) && in_(r.origin?.z, -FAR, FAR) && (r.heading === undefined || in_(r.heading, -360, 360)) &&
   Array.isArray(r.walls) && r.walls.length >= 3 && r.walls.length <= 64 && r.walls.every((w: any) => in_(w?.length, 0.01, 200) && in_(w?.turn, -180, 180)) &&
-  in_(r.height, 0.3, 20) && in_(r.wallThickness, 0.01, 2) && hex(r.floorColor) && hex(r.wallColor) &&
+  in_(r.height, 0.3, 20) && in_(r.wallThickness, 0.01, 2) && hex(r.floorColor) && hex(r.wallColor) && (r.ceilingColor === undefined || hex(r.ceilingColor)) &&
   (r.floorStyle === undefined || (FLOOR_STYLES as readonly string[]).includes(r.floorStyle)) &&
   Array.isArray(r.openings) && r.openings.length <= 128 &&
   r.openings.every((o: any) => o && id(o.id) && (o.kind === 'door' || o.kind === 'window') &&
@@ -75,7 +75,7 @@ const validItem = (i: any) =>
   i && id(i.id) && (ITEM_KINDS as readonly string[]).includes(i.kind) && name(i.name) && floor(i.level) &&
   in_(i.size?.w, 0.01, 50) && in_(i.size?.d, 0.01, 50) && in_(i.size?.h, 0.001, 20) &&
   in_(i.pos?.x, -FAR, FAR) && in_(i.pos?.z, -FAR, FAR) && in_(i.rotY, -10, 10) && (i.elevation === undefined || in_(i.elevation, 0, 20)) &&
-  hex(i.color) && (MATERIALS as readonly string[]).includes(i.material) &&
+  hex(i.color) && (i.frame === undefined || hex(i.frame)) && (MATERIALS as readonly string[]).includes(i.material) &&
   (i.shape === undefined || (in_(i.shape.deskDepth, 0.01, 50) && in_(i.shape.returnWidth, 0.01, 50) && typeof i.shape.returnLeft === 'boolean'))
 const validLight = (l: any) =>
   l && id(l.id) && (l.kind === 'ceiling' || l.kind === 'lamp') && floor(l.level) &&

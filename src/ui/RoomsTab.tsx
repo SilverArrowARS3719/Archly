@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { bounds, copyFloorUp, FLOOR_STYLES, freeSpot, HINGES, levelOf, newRoom, roomBeside, Opening, Project, PRESETS, Room, roomArea, uid, wallPoints, WallSeg } from '../model'
 import { actions, useStore } from '../store'
-import { FLOOR_COLORS, Num, Segmented, Swatches, Text, WALL_COLORS } from './fields'
+import { CEILING_COLORS, FLOOR_COLORS, Num, Segmented, Swatches, Text, WALL_COLORS } from './fields'
 import { startDrawing } from './Toolbar'
 import { Icon } from '../scene/ItemMesh'
 import { edit, update } from './Panel'
@@ -236,6 +236,7 @@ function RoomEditor({ room, canDelete }: { room: Room; canDelete: boolean }) {
         </div>
         <Swatches label="Floor colour" value={room.floorColor} colors={FLOOR_COLORS} onChange={(v) => er((r) => { r.floorColor = v })} />
         <Swatches label="Wall colour" value={room.wallColor} colors={WALL_COLORS} onChange={(v) => er((r) => { r.wallColor = v })} />
+        <Swatches label="Ceiling colour" value={room.ceilingColor ?? '#fbfaf7'} colors={CEILING_COLORS} onChange={(v) => er((r) => { r.ceilingColor = v })} />
       </section>
 
       <section>

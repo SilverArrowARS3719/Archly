@@ -70,6 +70,32 @@ export function Swatches({ label, value, colors, onChange }: { label: string; va
           <span style={{ background: value }} />
         </label>
       </div>
+      <HexBox value={value} onChange={onChange} />
+    </div>
+  )
+}
+
+/** The exact colour as a code: type or paste #8b5e3c (or 8b5e3c, or #8b5) to match a paint, a sample or a website. */
+function HexBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [text, setText] = useState(value)
+  const focused = useRef(false)
+  useEffect(() => { if (!focused.current) setText(value) }, [value])
+  const parse = (s: string) => {
+    const h = s.trim().replace(/^#/, '').toLowerCase()
+    if (/^[0-9a-f]{6}$/.test(h)) return '#' + h
+    if (/^[0-9a-f]{3}$/.test(h)) return '#' + [...h].map((c) => c + c).join('')
+    return null
+  }
+  const ok = parse(text) !== null
+  return (
+    <div className="hexbox">
+      <span className="hexbox__chip" style={{ background: value }} aria-hidden="true" />
+      <input aria-label="Colour code" spellCheck={false} maxLength={7} value={text} aria-invalid={!ok || undefined}
+        onFocus={(e) => { focused.current = true; e.target.select() }}
+        onBlur={() => { focused.current = false; setText(value) }}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+        onChange={(e) => { setText(e.target.value); const c = parse(e.target.value); if (c) onChange(c) }} />
+      <em>{ok ? 'colour code' : 'type 6 digits, like #8b5e3c'}</em>
     </div>
   )
 }
@@ -89,4 +115,6 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 export const FURNITURE_COLORS = ['#ffffff', '#e8e1d5', '#c9b18f', '#a47551', '#6b4a32', '#2f2f2f', '#8f969c', '#4f6d8f', '#7a9a7e', '#b5655b', '#d9a441']
 export const FLOOR_COLORS = ['#e2cfb3', '#c39a72', '#9a6f4b', '#5e4433', '#ecebe7', '#b9b7b1', '#7d7f80']
 export const WALL_COLORS = ['#f4f2ee', '#ffffff', '#e9e2d6', '#d8dfe3', '#dfe6da', '#efd9cf', '#8a9ba8']
+export const WOOD_COLORS = ['#e8d3b0', '#d2b48c', '#c49a6c', '#a47551', '#8b5e3c', '#6b4a32', '#4a3324', '#2b1d14', '#f2efe9', '#2f2f2f']
+export const CEILING_COLORS = ['#fbfaf7', '#ffffff', '#f4f2ee', '#ece6da', '#dfe6ea', '#e9e2d6']
 export const LIGHT_COLORS = ['#fff1dc', '#ffe2b8', '#ffffff', '#dfeaff']

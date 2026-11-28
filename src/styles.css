@@ -559,3 +559,10 @@ button:active:not(:disabled) { transform: scale(0.985); }
 .helpmenu > *:hover { background: var(--hover); }
 .helpmenu b { font-weight: 650; }
 .helpmenu span { font-size: 12.5px; color: var(--muted); }
+
+/* the colour code under each colour picker */
+.hexbox { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.hexbox__chip { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); flex: none; }
+.hexbox input { width: 92px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--text); font: 600 14px 'DM Mono', ui-monospace, monospace; text-transform: lowercase; }
+.hexbox input[aria-invalid] { border-color: var(--danger); }
+.hexbox em { font-style: normal; font-size: 12.5px; color: var(--muted); }

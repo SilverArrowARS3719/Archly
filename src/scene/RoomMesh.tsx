@@ -144,7 +144,7 @@ export function RoomMesh({ room, base = 0, ghost = false, active = true }: { roo
       {inside && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, room.height, 0]}>
           <shapeGeometry args={[ceiling]} />
-          <meshStandardMaterial color="#fbfaf7" roughness={0.95} side={DoubleSide} />
+          <meshStandardMaterial color={room.ceilingColor ?? '#fbfaf7'} roughness={0.95} side={DoubleSide} />
         </mesh>
       )}
       {selected && !inside && (

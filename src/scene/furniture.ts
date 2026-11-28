@@ -90,7 +90,7 @@ function turningStairs(kind: string, size: Item['size'], c: string): Part[] {
   return parts
 }
 
-export function parts(item: Pick<Item, 'id' | 'kind' | 'size' | 'color' | 'shape'>): Part[] {
+export function parts(item: Pick<Item, 'id' | 'kind' | 'size' | 'color' | 'shape' | 'frame'>): Part[] {
   const { w, d, h } = item.size
   const c = item.color
   switch (item.kind) {
@@ -130,19 +130,19 @@ export function parts(item: Pick<Item, 'id' | 'kind' | 'size' | 'color' | 'shape
     case 'bed': {
       const legH = 0.08, base = Math.min(0.32, h * 0.32), matt = Math.min(0.22, h * 0.24), head = 0.08
       const top = base + matt
-      const frame = shade(c, 0.28)
+      const frame = item.frame ?? shade(c, 0.28), fm = item.frame ? 'wood' as const : 'fabric' as const // wooden or upholstered
       const rnd = rng(item.id)
       const pillowW = Math.min(0.62, (w - 0.12) / (w > 1.2 ? 2 : 1))
       const pillows = w > 1.2 ? [-(pillowW / 2 + 0.03), pillowW / 2 + 0.03] : [0]
       const duvetD = (d - head) * 0.72
       return [
-        ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => leg(sx * (w / 2 - 0.08), sz * (d / 2 - 0.08), legH, 0.025, '#3a3027', 'wood'))),
-        { p: [0, legH + (base - legH) / 2, head / 2], s: [w, base - legH, d - head], r: 0.03, color: frame, mat: 'fabric' },
+        ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => leg(sx * (w / 2 - 0.08), sz * (d / 2 - 0.08), legH, 0.025, item.frame ?? '#3a3027', 'wood'))),
+        { p: [0, legH + (base - legH) / 2, head / 2], s: [w, base - legH, d - head], r: item.frame ? 0.008 : 0.03, color: frame, mat: fm },
         { p: [0, base + matt / 2, head / 2 + 0.005], s: [w - 0.06, matt, d - head - 0.05], r: 0.06, color: WHITE_LINEN, mat: 'fabric' },
         // duvet over the lower part, with a folded band at its top edge
         { p: [0, top + 0.02, d / 2 - duvetD / 2 - 0.01], s: [w - 0.02, 0.07, duvetD], r: 0.035, color: c, mat: 'fabric' },
         { p: [0, top + 0.045, d / 2 - duvetD - 0.01 + 0.09], s: [w - 0.025, 0.06, 0.18], r: 0.03, color: tint(c, 0.12), mat: 'fabric' },
-        { p: [0, h / 2 + legH / 2, -d / 2 + head / 2], s: [w + 0.02, h - legH, head], r: 0.035, color: frame, mat: 'fabric' },
+        { p: [0, h / 2 + legH / 2, -d / 2 + head / 2], s: [w + 0.02, h - legH, head], r: item.frame ? 0.01 : 0.035, color: frame, mat: fm },
         ...pillows.map((x): Part => ({
           p: [x, top + 0.075, -d / 2 + head + 0.24], s: [pillowW, 0.15, 0.4], r: 0.07,
           color: '#ffffff', mat: 'fabric', rot: [-0.32, (rnd() - 0.5) * 0.08, 0],
